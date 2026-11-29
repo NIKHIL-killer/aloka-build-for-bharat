@@ -1,5 +1,5 @@
 import { collegeSpokenName, unverifiedCollegeSpeech, verifiedMbaCard } from './college-spoken-names.js?v=voice3';
-import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from './college-voice.js?v=voice3';
+import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from './college-voice.js?v=voice5';
 import { extractDocuments } from './exam-documents.js?v=flow1';
 import { admissionsTurn, admissionsCard } from './admissions.js?v=flow1';
 import { lookupEducation } from './catalog.js?v=flow1';

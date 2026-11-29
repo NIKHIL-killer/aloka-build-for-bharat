@@ -278,10 +278,10 @@ export function resolveCollegeVoice(raw,{previous=null,strict=false,fromVoice=fa
   const slugs = normalizeSlug(raw);
   const idWarrant = /(?:^| )(?:id|i d|nd|n d|nt|n t|iit|nid) (?:warrant|warant|warangal|warrangal|warangol)(?: |$)/u;
   const indicNear =
-    /(?:नट|निट|एनटी|एनट|एन ट|आईडी|आई डी|एन आइ टी)\s*(?:वारंगल|वरंगल|वारंगळ|वारनगल)/u.test(text) ||
+    /(?:नट|निट|नित|नीत|एनटी|एनट|एन ट|आईडी|आई डी|एन आइ टी)\s*(?:वारंगल|वरंगल|वारंगळ|वारनगल)/u.test(text) ||
     /(?:ఎన్టి|ఎన్టీ|ఐడి|ఐడీ|ఎన్ టీ)\s*(?:వరంగల్|వారంగల్)/u.test(text);
   if ((fromVoice || strict || context.test(text) ||
-      /^(?:नट|निट|एनटी|एनट) (?:वारंगल|वरंगल)$/u.test(text)) && indicNear)
+      /^(?:नट|निट|नित|नीत|एनटी|एनट) (?:वारंगल|वरंगल)$/u.test(text)) && indicNear)
     return hitResult('confirm',[byID.get('josaa-228')],'heard-nearby',text);
   if ((fromVoice || strict || context.test(text) || /^(?:id|i d|nd|n d|nt|n t|iit|nid) (?:warrant|warant|warangal|warrangal|warangol)$/u.test(slugs)) &&
       idWarrant.test(slugs) && !/(?:^| )(?:not|except|instead of) (?:id|i d|nd|n d|nt|n t|iit|nid) /u.test(slugs)) return hitResult('confirm',[byID.get('josaa-228')],'heard-nearby',text);
