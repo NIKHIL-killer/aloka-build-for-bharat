@@ -7,7 +7,7 @@ const JEE = 'https://jeemain.nta.nic.in/';
 const JEE27 = 'https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2026/10/202610241890224107.pdf';
 const JEE26 = 'https://cdnbbsr.s3waas.gov.in/s3f8e59f4b2fe7c5705bf878bbd494ccdf/uploads/2025/10/202510311145384616.pdf';
 const ADV = 'https://jeeadv.ac.in/eligibility.html';
-const ADV26 = 'https://jeeadv.ac.in/documents/IBEnglish_2026_1.pdf';
+const ADV26 = 'https://jeeadv.ac.in/documents/IBEnglish_2026.pdf';
 const JOSAA = 'https://josaa.nic.in/';
 const NIM = 'https://nimcet.admissions.nic.in/';
 const NIM26 = 'https://cdnbbsr.s3waas.gov.in/s33e6260b81898beacda3d16db379ed329/uploads/2026/02/202602271304076377.pdf';
@@ -176,7 +176,7 @@ const nimLinks = [
   link('NIMCET counselling and schedule','https://nimcet.admissions.nic.in/schedule/'),
 ];
 const jeeCounselling = [
-  link('JoSAA business rules by year','https://josaa.nic.in/business-rules/'),
+  link('JoSAA business rules by year','https://josaa.nic.in/information-bulletin/'),
   link('JoSAA official opening and closing ranks','https://josaa.nic.in/or-cr/'),
   link('CSAB special rounds for NIT+','https://csab.nic.in/'),
 ];
@@ -347,12 +347,12 @@ export function admissionsCard(state) {
       (state.boardYear ? 'You reported Class 12 in ' + state.boardYear + '; that alone cannot establish all five criteria.' : ''),
     nextStep:'Review all five eligibility criteria and then use the separate admission/JoSAA rules for the intended IIT program.',
     checklist:['JEE Main Paper 1 shortlisting status','First Class 12 appearance year and Physics/Chemistry/Mathematics','Age, attempts and any previous IIT/IISc admission'],
-    links:[adv,main,link('JoSAA business rules','https://josaa.nic.in/business-rules/')],
+    links:[adv,main,link('JoSAA business rules','https://josaa.nic.in/information-bulletin/')],
     choices:[choice('Exam application'),choice('Counselling')],
   });
   const proof = 'The NTA bulletin allows candidates who passed Class 12 or equivalent in ' + (state.year - 2) + ' or ' + (state.year - 1) + ', or are appearing in ' + state.year + ', subject to its qualifying-examination rules. NTA has no exam age limit, but institutes may have their own admission criteria.';
   if (!state.boardYear || !state.boardStatus) return card('jeeBoard',{summary:proof,
-    asks:'jeeBoard',links:[main,link('JoSAA seat admission rules','https://josaa.nic.in/business-rules/')],
+    asks:'jeeBoard',links:[main,link('JoSAA seat admission rules','https://josaa.nic.in/information-bulletin/')],
     choices:[choice('Passed Class 12 in ' + (state.year - 1)),choice('Appearing for Class 12 in ' + state.year)]});
   const fits = state.boardStatus === 'passed'
     ? state.boardYear >= state.year - 2 && state.boardYear <= state.year
@@ -362,7 +362,7 @@ export function admissionsCard(state) {
       ' This checks only the board-year condition for sitting the exam; it does not validate the marks, subject or category criteria for an NIT+ seat.',
     nextStep:fits ? 'Open Chapter 3 of the official bulletin, then separately verify the JoSAA business rules for your course and year.' :
       'Check Chapter 3 before paying for this exam; if the standard year window does not fit, verify other state or university admission routes.',
-    links:[main,link('JoSAA seat admission rules','https://josaa.nic.in/business-rules/')],
+    links:[main,link('JoSAA seat admission rules','https://josaa.nic.in/information-bulletin/')],
     choices:[choice('Exam application'),choice('Counselling')],
   });
 }

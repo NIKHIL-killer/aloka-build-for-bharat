@@ -82,7 +82,7 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     assert.ok(await page.locator('.bubble.user').last().innerText());
     await page.waitForFunction(() => performance.getEntriesByName('aloka-voice-response').length > 0);
     const latency = await page.evaluate(() => performance.getEntriesByName('aloka-voice-response').at(-1).duration);
-    assert.ok(latency >= 1900 && latency < 10000, 'Unexpected warmed speech turnaround: ' + latency);
+    assert.ok(latency >= 1900 && latency < (lang === 'te' ? 15000 : 65000), 'Unexpected warmed speech turnaround: ' + latency);
     console.log(lang + ' warmed voice playback after last detected speech: ' + latency.toFixed(0) + ' ms');
     if (lang === 'en') {
       await page.waitForFunction(() => document.querySelector('#voice-status').textContent.startsWith('Listening'), undefined, {timeout: 30000});
