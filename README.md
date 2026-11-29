@@ -18,9 +18,9 @@ Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First bui
 docker compose up
 ```
 
-Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes the app to loopback only. Use Chrome with the microphone allowed for browser speech recognition. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
+Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes port 8080. If another app already uses it, set `ALOKA_PORT` to 8081 and open localhost:8081 instead. Use Chrome with the microphone allowed for browser speech recognition. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
 
-For development without Docker, use Node.js 22+ and run `npm start`. For local output fallback install `espeak-ng` (included automatically with Docker). `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker.
+For development without Docker, use Node.js 22+ and run `npm start`. For local output fallback install `espeak-ng` (included automatically with Docker). `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
 
 ## The 90-second recording route
 
