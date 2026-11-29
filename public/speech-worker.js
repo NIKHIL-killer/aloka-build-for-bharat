@@ -1,4 +1,6 @@
-import { env, pipeline } from './recognition/transformers.min.js';
+import { env, pipeline, LogitsProcessorList } from './recognition/transformers.min.js';
+
+import { prefixNudge, contextualTerms } from './speech-context.js?v=voice3';
 
 const sameOrigin = name => new URL(name, import.meta.url).href;
 env.allowRemoteModels = false;
@@ -39,9 +41,21 @@ async function handle(data) {
     }
     const transcribe = await engine();
     if (data.op === 'warm') return self.postMessage({ op: 'ready', id: data.id });
+    const terms = contextualTerms(data.context || {}, data.language);
+    const options = {};
+    if (terms.length) {
+      const sequences = terms.flatMap(value => [value, ' ' + value].map(term => {
+        return transcribe.tokenizer(term, {add_special_tokens: false, return_tensor: false}).input_ids;
+      }));
+      if (sequences.some(ids => Array.isArray(ids) && ids.length > 1)) {
+        const processors = new LogitsProcessorList();
+        processors.push(prefixNudge(sequences.filter(Array.isArray)));
+        options.logits_processor = processors;
+      }
+    }
     const result = await transcribe(data.audio, {
       task: 'transcribe', language: languages[data.language], return_timestamps: false,
-      max_new_tokens: 100, repetition_penalty: 1.12,
+      max_new_tokens: 80, repetition_penalty: 1.12, ...options,
     });
     self.postMessage({ op: 'text', id: data.id, text: result.text.trim() });
   } catch (error) {

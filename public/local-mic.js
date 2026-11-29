@@ -16,7 +16,7 @@ function failWorker(message) {
 
 function request(op, data = {}, transfer = []) {
   if (!worker) {
-    worker = new Worker(new URL('./speech-worker.js?v=flow1', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./speech-worker.js?v=voice3', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const item = waiting.get(data.id);
       if (!item) return;
@@ -193,7 +193,7 @@ export function openMic(onResult, onError, onPreview) {
   return {start, stop, cancel};
 }
 
-export async function transcribeLocal(audio, language) {
+export async function transcribeLocal(audio, language, context = {}) {
   if (audio.length < 5500 || !audio.some(sample => Math.abs(sample) > 0.006)) return '';
-  return request('transcribe', { audio, language }, [audio.buffer]);
+  return request('transcribe', { audio, language, context }, [audio.buffer]);
 }

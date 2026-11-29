@@ -69,12 +69,21 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     await page.locator('[data-lang=' + lang + ']').click();
     await page.waitForFunction(value => performance.getEntriesByName('aloka-model-ready-' + value).length > 0,
       lang, {timeout: 100000});
-    if (lang === 'en') await page.locator('#continuous').click();
+    if (lang === 'en') {
+      // A confirmed college supplies context to the decoder. The unrelated
+      // scholarship question must still transcribe and leave that college.
+      await page.locator('#keyboard').click();
+      await page.locator('#answer').fill('NIT Warangal');
+      await page.locator('#composer button').click();
+      assert.match(await page.locator('#result h3').innerText(), /Warangal/);
+      await page.locator('#continuous').click();
+    }
+    const previousTurns = await page.locator('.bubble.user').count();
     await page.locator('#mic').click();
     await page.waitForFunction(() => document.querySelector('#voice-status').textContent.startsWith('Listening'));
-    await page.waitForFunction(() => document.querySelectorAll('.bubble.user').length > 0 ||
+    await page.waitForFunction(count => document.querySelectorAll('.bubble.user').length > count ||
       /didn’t catch|Could not load/.test(document.querySelector('#voice-status').textContent),
-      undefined, {timeout: 110000});
+      previousTurns, {timeout: 110000});
     assert.equal(await page.locator('#result').getAttribute('data-state'), 'catalog',
       'Recognition/route failure: ' + await page.locator('#voice-status').innerText() + '\n' + await page.locator('#dialog').innerText());
     assert.match(await page.locator('#result h3').innerText(), expectedTitle);
@@ -169,6 +178,33 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     assert.equal(await page.locator('#result').getAttribute('data-topic'), 'jee');
     assert.match(await page.locator('#result').innerText(), /JEE/i);
     assert.doesNotMatch(await page.locator('#result').innerText(), /NIMCET|Master of Computer Applications/i);
+    await page.locator('#reset').click();
+    await page.locator('[data-lang=en]').click();
+    await answer('I finished B.Tech and want to do an MBA at ID warrant');
+    assert.equal(await page.locator('#result').getAttribute('data-state'), 'clarification');
+    assert.match(await page.locator('#result').innerText(), /NIT Warangal/);
+    assert.equal(await page.locator('#result a[href*="nitw.ac.in"]').count(), 0);
+    await answer('Yes');
+    assert.match(await page.locator('#facts').innerText(), /NIT Warangal/);
+    await answer('Actually, NIT Rourkela');
+    assert.match(await page.locator('#result h3').innerText(), /NIT Rourkela/i);
+    assert.match(await page.locator('#result a').first().getAttribute('href'), /nitrkl.ac.in/);
+    assert.equal(await page.locator('#result a[href*="nitw.ac.in"]').count(), 0);
+    await answer('MBA at Kakatiya University in Warangal');
+    assert.match(await page.locator('#result h3').innerText(), /Kakatiya University/i);
+    assert.match(await page.locator('#result a').first().getAttribute('href'), /kakatiya.ac.in/);
+    assert.equal(await page.locator('#result a[href*="nitw.ac.in"]').count(), 0);
+    await answer('What about MBA at NIT Delhi?');
+    assert.match(await page.locator('#result h3').innerText(), /NIT Delhi|Technology Delhi/i);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /NIT Warangal|CAT, MAT, GMAT/i);
+    await answer('What about MCA at Polaris University?');
+    assert.equal(await page.locator('#result').getAttribute('data-state'), 'clarification');
+    assert.doesNotMatch(await page.locator('#result').innerText(), /NIT Delhi|NIT Warangal|CAT, MAT, GMAT/i);
+    await answer('CBIT');
+    assert.match(await page.locator('#result h3').innerText(), /CBIT|Chaitanya Bharathi/i);
+    await answer('VIT Chennai');
+    assert.match(await page.locator('#result h3').innerText(), /VIT.*Chennai/i);
+    assert.match(await page.locator('#result a').first().getAttribute('href'), /chennai.vit.ac.in/);
     assert.deepEqual(errors, []);
     console.log('PASS: Telugu transcript fixture, marks correction, official result links, language switch, clear session and 360px layout.');
   } finally {

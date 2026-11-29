@@ -2,6 +2,8 @@ import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { words } from '../public/words.js';
 import { catalogSpeech } from '../public/catalog.js';
+import { collegeNameSpeech, unverifiedCollegeSpeech, collegeProgramSpeech } from '../public/college-spoken-names.js';
+import { collegeVoiceSpeech } from '../public/college-voice.js';
 import { admissionsSpeech } from '../public/admissions.js';
 import { examDocumentSpeech } from '../public/exam-documents.js';
 import { buildRecognition } from "./build-recognition.mjs";
@@ -20,7 +22,7 @@ const groups = [];
 function synthesize(lang, items) {
   return new Promise((resolve, reject) => {
     const proc = spawn(process.env.VOICE_PYTHON || 'python3', ['scripts/synthesize.py', lang], {
-      timeout: 240000, stdio: ['pipe', 'inherit', 'inherit'],
+      timeout: 480000, stdio: ['pipe', 'inherit', 'inherit'],
       env: { ...process.env, HF_HUB_DISABLE_XET: '1', HF_HUB_DISABLE_PROGRESS_BARS: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
     });
     proc.stdin.on('error', reject);
@@ -46,7 +48,8 @@ for (const [lang, w] of Object.entries(words)) {
       add(marks >= threshold ? w.spokenPass(marks, threshold) : w.spokenBelow(marks, threshold));
     }
   }
-  for (const phrase of [...admissionsSpeech(), ...examDocumentSpeech()]) if (phrase.locale === lang) add(phrase.text);
+  for (const phrase of [...admissionsSpeech(), ...examDocumentSpeech(), ...collegeVoiceSpeech(), ...collegeNameSpeech(), ...collegeProgramSpeech()]) if (phrase.locale === lang) add(phrase.text);
+  add(unverifiedCollegeSpeech[lang]);
   generated[lang] = {};
   const items = [...sentences].map((text, index) => {
     const name = lang + '-' + (index + 1) + '.wav';
