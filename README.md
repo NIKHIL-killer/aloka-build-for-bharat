@@ -4,6 +4,12 @@
 
 Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. This Build for Bharat prototype demonstrates one concrete workflow: explain an MBA route in Telugu, Hindi or English, catch a misheard answer, and produce an official-source checklist the student can take away.
 
+## Record without Docker
+
+Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. The hosted app uses HTTPS and has prerecorded synthetic audio for the walkthrough if the browser has no matching voice. It never uses prerecorded student input. If browser recognition fails, dictate into the editable field using Wispr Flow.
+
+Submit the public **GitHub repository** in Scaler’s repository field. Use the hosted HTTPS link only in the optional live link field. Do not submit localhost as a public URL.
+
 ## Run from a fresh clone
 
 Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First build needs internet access to pull Node and install the offline speech package.

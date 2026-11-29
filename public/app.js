@@ -20,6 +20,7 @@ let soundRequest = null;
 let speechGeneration = 0;
 let lastSpoken = '';
 let clipboardCard = '';
+let assetManifest;
 
 const labels = () => words[language];
 
@@ -44,7 +45,8 @@ function stopOutput() {
   window.speechSynthesis?.cancel();
   if (speaking) {
     speaking.audio.pause();
-    URL.revokeObjectURL(speaking.url);
+    if (speaking.url) URL.revokeObjectURL(speaking.url);
+    speaking.resolve?.();
     speaking = null;
   }
 }
@@ -62,6 +64,28 @@ async function speak(text) {
     try {
       const request = new AbortController();
       soundRequest = request;
+      if (document.documentElement.dataset.hosted === 'true') {
+        assetManifest ??= fetch('./speech/index.json').then(response => {
+          if (!response.ok) throw new Error('Speech assets unavailable');
+          return response.json();
+        }).catch(() => ({}));
+        const files = (await assetManifest)[lang] || {};
+        const fragments = files[text] ? [text] : text.split(/(?<=[.!?।])\s+/u).filter(part => files[part]);
+        if (!fragments.length) throw new Error('No matching audio');
+        for (const phrase of fragments) {
+          if (generation !== speechGeneration) return;
+          const audio = new Audio(new URL(files[phrase], document.baseURI));
+          speaking = { audio, resolve: null };
+          await new Promise((resolve, reject) => {
+            speaking.resolve = resolve;
+            audio.onended = resolve;
+            audio.onerror = reject;
+            audio.play().catch(reject);
+          });
+        }
+        if (generation === speechGeneration) speaking = null;
+        return;
+      }
       const response = await fetch('/api/say', {
         method: 'POST',
         headers: {'content-type': 'application/json'},
