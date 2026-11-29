@@ -98,3 +98,39 @@ h1 { font-size: clamp(41px, 6vw, 65px); }
 .dialog { min-height: 78px; }
 .dialog .bubble.user { max-width: 92%; }
 @media (max-width: 395px) { .section-bar { flex-wrap: wrap; } }
+
+/* Clean blue-and-white voice workspace. */
+:root {
+  --paper: #f4f7ff; --white: #fff; --ink: #142542;
+  --muted: #4b607c; --green: #1756c4; --light: #edf4ff;
+  --line: #dce6f8; --accent: #2563eb; --deep: #eaf2ff;
+}
+h1 em { color: #1957c8; }
+.brand-dot { color: #2563eb; }
+.mast-tag span, .eyebrow span { background: #2563eb; }
+:focus-visible { outline-color: #6240c9; }
+.tag.archive { background: #e8f1ff; border-color: #cfdefc; color: #254f95; }
+.fact { background: #f4f7fd; }
+.speech-area { color: var(--ink); flex-direction: column; align-items: center; text-align: center; }
+.speech-meta .quiet { color: #174592; margin-inline: 7px; }
+.mic { min-height: 62px; font-size: 17px; background: #1f60e6; color: #fff; padding-inline: 22px; }
+.mic[aria-pressed=true] { background: #1449b2; color: #fff; box-shadow: 0 0 0 3px #a5c5ff; }
+.language-switch { display: flex; flex-wrap: wrap; gap: 4px; }
+.language-switch button, .starter-examples button {
+  border: 1px solid var(--line); border-radius: 999px; min-height: 40px;
+  padding: 5px 10px; background: #fff; color: var(--green); font-weight: 680;
+}
+.language-switch button[aria-pressed=true], .speech-meta button[aria-pressed=true] {
+  background: #e0edff; color: #113c87;
+}
+.starter-examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.starter-examples button { font-size: 12px; }
+.session-active main { padding-bottom: 155px; }
+.session-active #voice-dock {
+  position: fixed; left: 50%; bottom: 10px; transform: translateX(-50%);
+  width: min(calc(100% - 18px), 630px); z-index: 5;
+  box-shadow: 0 5px 30px #163b7030; border: 1px solid #c4d7f6;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+.session-active .starter-examples { display: none; }
+@media (max-width: 395px) { .speech-meta .quiet { margin-inline: 4px; } .language-switch button { min-height: 44px; } }

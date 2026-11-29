@@ -84,3 +84,18 @@ test('switching institution clears the entrance exam instead of reusing the prio
   assert.equal(state.exam, null);
   assert.equal(state.program, 'ou');
 });
+
+test('65 not 60 retains only the asserted number in the correction', () => {
+  let data = [ 'NIT Warangal MBA 2026', 'B.Tech', 'general', '60%', 'CAT', 'No certificate' ].reduce(turn, empty());
+  assert.equal(turn(data, '65, not 60').marks, 65);
+  assert.equal(turn(data, '65, 60 కాదు').marks, 65);
+  assert.equal(turn(data, 'साठ नहीं, पैंसठ प्रतिशत').marks, 65);
+});
+
+test('Osmania missing-certificate question skips irrelevant marks and eligibility questions', () => {
+  const data = ['I finished B.Tech and want an MBA', 'Osmania University 2026',
+    'My degree certificate has not arrived. Can I apply?'].reduce(turn, empty());
+  assert.equal(next(data), 'documents');
+  assert.equal(data.year, 2026);
+  assert.equal(data.marks, null);
+});

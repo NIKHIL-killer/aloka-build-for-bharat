@@ -16,7 +16,8 @@ for (const [lang, w] of Object.entries(words)) {
   const sentences = new Set();
   const add = text => { if (text.trim()) sentences.add(text.trim()); };
   for (const key of ['start','program','degree','category','marks','exam','certificate','confirm','coverage',
-    'getProv','reviewOptions','checkNotice','unknownDoc','notSelection','spokenPassGeneric','spokenBelowGeneric']) add(w[key]);
+    'getProv','reviewOptions','checkNotice','unknownDoc','notSelection','spokenPassGeneric','spokenBelowGeneric',
+    'docUnconfirmed','repeatMarks','example_study','example_exams','example_apply']) add(w[key]);
   add(w.getExam(['CAT','MAT','GMAT']));
   add(w.getExam(['TG ICET']));
   for (const marks of [49, 50, 55, 59, 60, 65, 69, 70, 72]) {

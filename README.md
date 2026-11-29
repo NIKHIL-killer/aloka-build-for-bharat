@@ -22,9 +22,19 @@ Open **http://localhost:8080** on the same computer. No `.env`, account, API key
 
 For development without Docker, use Node.js 22+ and run `npm start`. For spoken replies outside Docker, install `onnxruntime numpy huggingface_hub==0.36.0` into a Python virtual environment and run `node scripts/build-pages.mjs public assets` with that environment active. `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
 
-## The 90-second recording route
+## Two short recording routes
 
-Choose **Telugu** under **Speak and listen in**. The interface remains English. Tap **Tap to speak**, allow the mic and speak one reply at a time. Inspect the recognized text and tap **Send**. Do not read the example cards as if they were microphone input.
+### Osmania Day MBA: a missing certificate
+
+1. Telugu: **బీటెక్ అయిపోయింది. ఎంబీఏకి ఎలా అప్లై చేయాలి?** Or Hindi: **मेरा बीटेक हो गया है। एमबीए के लिए कैसे अप्लाई करूँ?**
+2. Say **Osmania University, 2026** in either language. Switch languages here if showing continuity.
+3. Telugu: **నా డిగ్రీ సర్టిఫికెట్ ఇంకా రాలేదు. అయినా అప్లై చేయొచ్చా?** Or Hindi: **मेरी डिग्री अभी नहीं आई है। क्या मैं फिर भी अप्लाई कर सकता हूँ?**
+
+Aloka points to Osmania’s admissions office and does not claim that a provisional or late certificate is accepted for the 2026 Day MBA. A separate evening programme's rule is not applied here.
+
+### NIT Warangal: marks correction and confirmed certificate rule
+
+Tap **Telugu** or **Hindi**; switching does not restart the conversation. The interface remains English. Tap **Tap to speak**, allow the mic and speak one reply at a time. Inspect the recognized text and tap **Send**. Do not read the example cards as if they were microphone input.
 
 1. **నేను బీటెక్ పూర్తి చేశాను. వరంగల్ ఎన్ ఐ టీ లో ఎంబీఏ చేయాలి.**
 2. **జనరల్.**
@@ -53,4 +63,4 @@ The clean-clone workflow builds the container, checks the root route and verifie
 
 ## Voice credits
 
-Original Aloka copy is voiced using Sulabh Katiyar’s [Indic Tiny TTS Telugu](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-telugu), [Hindi](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-hindi), and [Indian English](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english) models. See their model cards and component licences (including CC BY 4.0 acoustic models); Telugu voice data comes from [AI4Bharat Rasa](https://huggingface.co/datasets/ai4bharat/Rasa). For tone and code-switching, the script took cues from admissions conversations such as this [English–Telugu Telangana MBA reporting video](https://www.youtube.com/watch?v=AL38Q_h5qUE). No clip or speaker identity from it is used.
+Original Aloka copy is voiced using Sulabh Katiyar’s [Indic Tiny TTS Telugu](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-telugu), [Hindi](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-hindi), and [Indian English](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english) models. See their model cards and component licences (including CC BY 4.0 acoustic models); Telugu voice data comes from [AI4Bharat Rasa](https://huggingface.co/datasets/ai4bharat/Rasa). For tone and code-switching, the script took cues from admissions conversations such as this [English–Telugu Telangana MBA reporting video](https://www.youtube.com/watch?v=AL38Q_h5qUE). Also see [V6 Telangana casual conversation](https://www.youtube.com/watch?v=CKe3bK09YOA), [ETV Telangana ICET context](https://www.youtube.com/watch?v=oe0rT2JPueY), [Hindi student counselling](https://www.youtube.com/watch?v=ST9KRhBDvac), and [Hindi admissions walkthrough](https://www.youtube.com/watch?v=6M0R_zR2vNA). No clip or speaker identity from these references is used.

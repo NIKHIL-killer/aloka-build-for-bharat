@@ -20,7 +20,7 @@ export const providers = {
 export const cycle = 2026;
 export const empty = () => ({
   program: null, year: cycle, degree: null, marks: null,
-  category: null, exam: null, certificate: null, confirmed: false,
+  category: null, exam: null, certificate: null, confirmed: false, intent: null,
 });
 
 const digits = ['౦౧౨౩౪౫౬౭౮౯', '०१२३४५६७८९'];
@@ -68,13 +68,20 @@ function lastMarks(text, allowBare) {
     if (/[\p{L}\p{M}]/u.test(before) || /[\p{L}\p{M}]/u.test(after)) continue;
     choices.push({ at, value, length: phrase.length });
   }
-  const value = choices.sort((a, b) => b.at - a.at || (b.length || 0) - (a.length || 0))[0]?.value;
+  const collapsed = choices.sort((a, b) => a.at - b.at || (b.length || 0) - (a.length || 0))
+    .filter((choice, i, all) => i === 0 || choice.at !== all[i - 1].at);
+  const negated = /(?:\bnot|\bनहीं|नहीं|కాదు)\s*$/u;
+  if (new Set(collapsed.map(choice => choice.value)).size > 1 && !/\b(?:not|actually|sorry|correction|rather)\b|కాదు|కరెక్షన్|నిజానికి|नहीं|असल|सुधार/u.test(sample)) return null;
+  const allowed = collapsed.filter((choice, i) => !negated.test(sample.slice(collapsed[i - 1]?.at ?? 0, choice.at)));
+  let value = allowed.at(-1)?.value;
+  if (allowed.length > 1 && /(?:కాదు|नहीं)[.!। ]*$/u.test(sample)) value = allowed.at(-2).value;
   return value >= 0 && value <= 100 ? value : null;
 }
 
 export function next(state) {
   if (!state.program) return 'program';
   if (state.year !== cycle || !providers[state.program]) return 'coverage';
+  if (state.intent === 'documents' && state.certificate) return 'documents';
   for (const name of ['degree', 'category', 'marks', 'exam', 'certificate']) {
     if (state[name] === null) return name;
   }
@@ -136,7 +143,7 @@ export function turn(state, raw) {
       set('exam', negativePattern.test(examClause) ? 'none' : exam);
     }
   } else if (stage === 'exam' && negative) set('exam', 'none');
-  if (/certificate|provisional|సర్టిఫికెట్|సర్టిఫికేట్|ప్రొవిజనల్|प्रमाणपत्र|सर्टिफिकेट|प्रोविजनल/u.test(text)) {
+  if (/certificate|provisional|సర్టిఫికెట్|సర్టిఫికేట్|ప్రొవిజనల్|प्रमाणपत्र|सर्टिफिकेट|प्रोविजनल/u.test(text) || /डिग्री (?:अभी )?नहीं आई/u.test(text)) {
     const provisional = /provisional|ప్రొవిజనల్|प्रोविजनल/u.test(text);
     const finalMissing = /(?:final|degree|ఫైనల్|డిగ్రీ|अंतिम|डिग्री)/u.test(text) && negative;
     const positiveProvisional = provisional && /(?:have|got|available|ఉంది|ఉన్నది|मिला|मेरे पास|है)/u.test(text);
@@ -145,6 +152,13 @@ export function turn(state, raw) {
     else if (negative) set('certificate', 'missing');
     else if (stage === 'certificate' || /(?:final|degree|ఫైనల్|డిగ్రీ|अंतिम|डिग्री)/u.test(text)) set('certificate', 'final');
   } else if (stage === 'certificate' && negative) set('certificate', 'missing');
+  if (data.certificate && stage !== 'certificate'
+    && /can i|can we|apply|what should|అప్లై|దరఖాస్తు|చేయొచ్చా|क्या|अप्लाई|आवेदन/u.test(text)
+    && /certificate|సర్టిఫికెట్|సర్టిఫికేట్|प्रमाणपत्र|सर्टिफिकेट|डिग्री/u.test(text)) {
+    data.intent = 'documents';
+  } else if (stage === 'documents' && /marks|eligib|percent|శాతం|మార్కులు|प्रतिशत|पात्र/u.test(text)) {
+    data.intent = null;
+  }
   if (stage === 'confirm' && next(data) === 'confirm' && isYes(text)
       && Object.keys(data).every(key => key === 'confirmed' || data[key] === state[key])) {
     data.confirmed = true;

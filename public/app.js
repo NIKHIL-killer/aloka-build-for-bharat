@@ -1,5 +1,5 @@
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
-import { words } from './words.js';
+import { words } from './words.js?v=voice2';
 
 const $ = selector => document.querySelector(selector);
 const element = (tag, content, className) => {
@@ -22,6 +22,8 @@ let lastAudio = [];
 let audioParts = [];
 let clipboardCard = '';
 let assetManifest;
+let slower = false;
+let example = '';
 
 const labels = () => words[language || "en"];
 const interfaceWords = words.en;
@@ -57,8 +59,9 @@ async function speak(text) {
   stopOutput();
   const generation = speechGeneration;
   const lang = language;
+  status('thinking');
   try {
-    assetManifest ??= fetch('./speech/index.json?v=neural1').then(response => {
+    assetManifest ??= fetch('./speech/index.json?v=voice2').then(response => {
       if (!response.ok) throw new Error('Speech assets unavailable');
       return response.json();
     }).catch(() => ({}));
@@ -69,7 +72,9 @@ async function speak(text) {
     if (!phrases.length) throw new Error('No matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=neural1', document.baseURI));
+      const audio = new Audio(new URL(phrase + '?v=voice2', document.baseURI));
+      audio.playbackRate = slower ? 0.83 : 1;
+      audio.onplaying = () => { if (generation === speechGeneration) status('speaking'); };
       const player = { audio, resolve: null };
       speaking = player;
       await new Promise((resolve, reject) => {
@@ -79,7 +84,7 @@ async function speak(text) {
         audio.play().catch(reject);
       });
     }
-    if (generation === speechGeneration) speaking = null;
+    if (generation === speechGeneration) { speaking = null; status(Recognition ? 'ready' : 'noMic'); }
   } catch {
     if (generation !== speechGeneration) return;
     const synthesis = window.speechSynthesis;
@@ -89,7 +94,9 @@ async function speak(text) {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
     utterance.lang = words[lang].locale;
-    utterance.rate = 0.96;
+    utterance.rate = slower ? 0.82 : 0.96;
+    utterance.onstart = () => status('speaking');
+    utterance.onend = () => { if (generation === speechGeneration) status('ready'); };
     utterance.onerror = () => { if (generation === speechGeneration) status('noVoice'); };
     synthesis.speak(utterance);
   }
@@ -131,6 +138,22 @@ function renderResult() {
   delete target.dataset.state;
   clipboardCard = '';
   button.hidden = true;
+  if (stage === 'documents') {
+    const p = providers[state.program];
+    const known = state.program === 'nitw';
+    const action = known ? dict.getProv : dict.docUnconfirmed;
+    target.append(element('h3', dict.documentTitle), element('p', action));
+    const list = element('ul');
+    const docs = known ? dict.docs : [dict.docs[0], dict.docs[1], dict.docUnconfirmed];
+    for (const doc of docs) list.append(element('li', doc));
+    target.append(list, link(dict.source, p.requirements), document.createTextNode(' · '),
+      link(known ? dict.document : dict.admissionsContact, p.verification), element('p', dict.notSelection));
+    clipboardCard = ['Aloka · ' + p.name + ' · ' + cycle, action, ...docs, p.requirements, p.verification].join('\n');
+    button.hidden = false;
+    const reply = known ? spoken.getProv : spoken.docUnconfirmed;
+    audioParts = [[reply]];
+    return reply;
+  }
   if (stage !== 'done' && stage !== 'coverage') {
     target.append(element('p', dict.pending));
     if (stage === 'confirm') {
@@ -224,9 +247,15 @@ function accept(value, shown = value) {
   cancelRecording();
   const text = shown.trim().slice(0, 280);
   turns.push(text);
+  const previousStage = next(state);
   state = turn(state, value.trim().slice(0, 280));
+  document.body.classList.add('session-active');
   message('user', text);
-  const reply = sync();
+  let reply = sync();
+  if (next(state) === 'marks' && previousStage === 'marks' && state.marks === null) {
+    reply = labels().repeatMarks;
+    audioParts = [];
+  }
   message('aloka', reply);
   $('#answer').value = '';
   $('#type-mode').open = false;
@@ -279,11 +308,13 @@ function startMic() {
     $('#answer').value = transcript.slice(0, 280);
     if (event.results[event.results.length - 1]?.isFinal) status('review');
   };
-  session.onerror = () => {
+  session.onerror = event => {
     if (recording !== session) return;
     recording = null;
     activity(false);
-    status(received ? 'review' : 'micError');
+    $('#type-mode').open = true;
+    status(received ? 'review' : event.error === 'not-allowed' || event.error === 'service-not-allowed'
+      ? 'micDenied' : event.error === 'network' ? 'micNetwork' : 'micError');
   };
   session.onend = () => {
     if (recording !== session) return;
@@ -300,6 +331,8 @@ function reset() {
   stopOutput();
   state = empty();
   turns = [];
+  example = '';
+  document.body.classList.remove('session-active');
   $('#answer').value = '';
   $('#dialog').replaceChildren();
   $('#type-mode').open = false;
@@ -320,11 +353,45 @@ function localize() {
   if (!language) status('chooseLanguage');
 }
 
-$('#voice-language').addEventListener('change', event => {
-  const nextLanguage = event.currentTarget.value;
-  if (nextLanguage && !Object.hasOwn(words, nextLanguage)) return;
-  language = nextLanguage;
-  localize();
+for (const button of document.querySelectorAll('[data-lang]')) {
+  button.addEventListener('click', () => {
+    if (button.dataset.lang === language) return;
+    cancelRecording();
+    stopOutput();
+    language = button.dataset.lang;
+    for (const option of document.querySelectorAll('[data-lang]')) {
+      option.setAttribute('aria-pressed', String(option.dataset.lang === language));
+    }
+    for (const control of ['#mic', '#listen', '#answer', '#composer button', '#slow', '#keyboard']) {
+      $(control).disabled = false;
+    }
+    const reply = turns.length ? sync() : example ? labels()['example_' + example] : labels().start;
+    if (!turns.length) audioParts = [];
+    message('aloka', reply);
+    void speak(reply);
+  });
+}
+for (const button of document.querySelectorAll('[data-intent]')) {
+  button.addEventListener('click', () => {
+    example = button.dataset.intent;
+    audioParts = [];
+    const reply = labels()['example_' + example];
+    message('aloka', reply);
+    if (language) void speak(reply);
+    else status('chooseLanguage');
+  });
+}
+$('#slow').disabled = true;
+$('#keyboard').disabled = true;
+$('#slow').addEventListener('click', () => {
+  slower = !slower;
+  $('#slow').setAttribute('aria-pressed', String(slower));
+  if (speaking) speaking.audio.playbackRate = slower ? 0.83 : 1;
+});
+$('#keyboard').addEventListener('click', () => {
+  cancelRecording();
+  $('#type-mode').open = true;
+  $('#answer').focus();
 });
 $('#composer').addEventListener('submit', event => {
   event.preventDefault();
