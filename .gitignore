@@ -7,3 +7,5 @@ node_modules/
 .pages/
 
 public/speech/
+
+public/recognition/

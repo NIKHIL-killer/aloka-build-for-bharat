@@ -1,9 +1,9 @@
 FROM node:22-bookworm-slim AS voice-builder
-RUN apt-get update && apt-get install -y --no-install-recommends python3-venv ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends python3-venv curl ca-certificates && rm -rf /var/lib/apt/lists/*
 RUN python3 -m venv /opt/voices && /opt/voices/bin/pip install --no-cache-dir onnxruntime numpy huggingface_hub==0.36.0
 WORKDIR /build
 COPY package.json ./
-COPY scripts/build-pages.mjs scripts/synthesize.py ./scripts/
+COPY scripts/build-pages.mjs scripts/build-recognition.mjs scripts/synthesize.py ./scripts/
 COPY public ./public
 RUN VOICE_PYTHON=/opt/voices/bin/python node scripts/build-pages.mjs public assets
 

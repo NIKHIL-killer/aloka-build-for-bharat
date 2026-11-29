@@ -2,25 +2,25 @@
 
 **Speak your question. See your next step.**
 
-Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. This Build for Bharat prototype demonstrates one concrete workflow: explain an MBA route in Telugu, Hindi or English, catch a misheard answer, and produce an official-source checklist the student can take away.
+Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. Ask about college admissions, entrance exams, and education funding in Telugu, Hindi or English. The two Telangana MBA examples show how Aloka checks details and produces a source-backed next step.
 
 ## Record without Docker
 
-Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. The hosted app uses HTTPS and plays original Aloka replies rendered with neural speech at build time. It never uses prerecorded student input. If browser recognition fails, dictate into the editable field using Wispr Flow.
+Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. It runs speech recognition on the device and plays original Aloka replies rendered at build time. Allow the microphone, tap **Tap to speak**, and pause or tap again to finish. the first use downloads about 100 MB for English/Hindi or 220 MB for Telugu of model/runtime files from the app’s own origin. Rehearse one question before recording on a slower connection. If permission is blocked, allow microphone access for the site in Chrome’s site settings. Typed interaction works without loading the speech model.
 
 Submit the public **GitHub repository** in Scaler’s repository field. Use the hosted HTTPS link only in the optional live link field. Do not submit localhost as a public URL.
 
 ## Run from a fresh clone
 
-Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First build needs internet access to pull Node and download the open neural voice models. The models and synthesis packages are discarded from the final image; it serves only the generated audio.
+Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First build needs internet access to pull Node and download the open neural voice models. The final image includes the local recognition engine and generated audio, but not the synthesis packages or their model weights. Once built, the Docker version needs no external service to recognize speech or play covered replies.
 
 ```sh
 docker compose up
 ```
 
-Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes port 8080. If another app already uses it, set `ALOKA_PORT` to 8081 and open localhost:8081 instead. Use Chrome with the microphone allowed for browser speech recognition. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
+Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes port 8080. If another app already uses it, set `ALOKA_PORT` to 8081 and open localhost:8081 instead. Use a current Chrome or Edge with microphone access. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
 
-For development without Docker, use Node.js 22+ and run `npm start`. For spoken replies outside Docker, install `onnxruntime numpy huggingface_hub==0.36.0` into a Python virtual environment and run `node scripts/build-pages.mjs public assets` with that environment active. `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
+For development without Docker, use Node.js 22+ and run `npm start`. For voice outside Docker, install curl and tar plus `onnxruntime numpy huggingface_hub==0.36.0` into a Python virtual environment and run `node scripts/build-pages.mjs public assets` with that environment active. `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
 
 ## Two short recording routes
 
@@ -34,7 +34,7 @@ Aloka points to Osmania’s admissions office and does not claim that a provisio
 
 ### NIT Warangal: marks correction and confirmed certificate rule
 
-Tap **Telugu** or **Hindi**; switching does not restart the conversation. The interface remains English. Tap **Tap to speak**, allow the mic and speak one reply at a time. Inspect the recognized text and tap **Send**. Do not read the example cards as if they were microphone input.
+Tap **Telugu** or **Hindi**; switching does not restart the conversation. The interface remains English. Tap **Tap to speak**, allow the mic and speak one reply at a time. Confirm or correct the editable transcript when Aloka asks you to review a number or score; otherwise it replies automatically. Do not read the example cards as if they were microphone input.
 
 1. **నేను బీటెక్ పూర్తి చేశాను. వరంగల్ ఎన్ ఐ టీ లో ఎంబీఏ చేయాలి.**
 2. **జనరల్.**
@@ -44,9 +44,15 @@ Tap **Telugu** or **Hindi**; switching does not restart the conversation. The in
 6. When the read-back asks for confirmation: **కాదు, అరవై తొమ్మిది శాతం.** (Correct it to 69%.)
 7. **అవును.** Aloka shows why 69% passes the archived 60% marks check, what to do about the missing certificate, and the official verification source.
 
-Open the document source on-screen and show the next-step card. If Chrome recognition cannot connect, click the input and dictate with **Wispr Flow** using its configured shortcut. That is live voice input through Wispr rather than Aloka's in-browser mic; identify it accurately on the recording. Text and example buttons are accessibility and troubleshooting fallbacks, not replacements for the voice demo. Use **Play Aloka’s reply** to replay the last response. Headphones help keep the mic from hearing the previous reply.
+Open the document source on-screen and show the next-step card. If microphone access is blocked, check the site permission and input device before recording. Text and example buttons do not count as a microphone demonstration. Use **Play Aloka’s reply** to replay the last response. Headphones help keep the mic from hearing the previous reply.
 
-## Verified scope, not a nationwide rules database
+## Coverage and official sources
+
+- College lookup includes all 138 [JoSAA 2026 participating institutes](https://josaa.nic.in/), as an archived directory rather than proof of future participation or eligibility. For named entries outside the snapshot, use the [AISHE directory](https://dashboard.aishe.gov.in/) or the applicable regulator.
+- Entrance and funding cards cover central and state routes, including [JEE Main](https://jeemain.nta.nic.in/), [JoSAA](https://josaa.nic.in/), [TG EAPCET counselling](https://tgeapcet.nic.in/), [NSP](https://scholarships.gov.in/), and [Telangana ePASS](https://telanganaepass.cgg.gov.in/). Recognized questions get a summary and official links. Unsupported details are routed to the authority, not guessed.
+- The database is a curated source directory, not a live national cutoff, deadline or fee database. Always check the linked notice for the requested intake.
+
+### Guided historical eligibility workflows
 
 - NIT Warangal MBA, historical 2026 example. The [official MBA page](https://beta.nitw.ac.in/admissions/mba/) gives academic requirements and accepted exams. The [2026 verification notice](https://admissions.nitw.ac.in/postcontent/81ea1d9c405c40d7903a67c29c89f467) lists the degree or provisional pass certificate. Selection is separate.
 - Osmania Day MBA, historical 2026 example. [TG ICET counselling](https://tgicet.nic.in/default.aspx) and [Osmania admissions](https://admissions.osmania.ac.in/Home.aspx) are linked separately. Aloka does not infer the Day MBA certificate alternative from the evening programme.
@@ -54,13 +60,16 @@ Open the document source on-screen and show the next-step card. If Chrome recogn
 
 ## How it works
 
-1. A press-to-speak control uses the browser recognition API, then puts editable text in the composer. The user always submits the reviewed transcript.
+1. MediaRecorder captures a short question. A Web Worker runs AI4Bharat IndicConformer for Telugu and Whisper Base for Hindi and English, using WebAssembly from same-origin assets, not from the browser speech service. Most turns are sent automatically; numbers and eligibility checkpoints go to the editable composer for review.
 2. A multilingual parser collects programme, intake, degree, category, aggregate, exam and certificate status. Corrections invalidate the prior confirmation. The rules are structured and deterministic, not guessed by a language model.
-3. The response uses an original, pre-rendered neural voice in the chosen language. Exact spoken marks are pre-rendered for the supported demo values; other cases still get a truthful spoken eligibility summary and the exact result in the English card. The output is available in text in all cases. Chromium variants and networks differ in recognition support; Google Chrome with the mic enabled is the intended live-recording browser.
-4. The result card links the original documents and can be copied without carrying the conversation. There is no login, analytics, database, or conversation logging; reload or Clear Session removes in-page state. Browser recognition may send speech to the browser provider. The neural audio is synthesized during the build and contains no microphone input.
+3. The response uses an original, pre-rendered neural voice in the chosen language. Exact spoken marks are pre-rendered for the supported demo values; other cases still get a truthful spoken eligibility summary and the exact result in the English card. The output is available in text in all cases. Google Chrome with the mic enabled is the tested browser. Recognition can still miss numbers, accents, or mixed-language proper names.
+4. The result card links the original documents and can be copied without carrying the conversation. There is no login, analytics, database, or conversation logging; reload or Clear Session removes in-page state. Microphone audio stays on-device. The neural audio is synthesized during the build and contains no microphone input.
 
-The clean-clone workflow builds the container, checks the root route and verifies the Telugu audio response. It does not claim to test anyone’s microphone or spoken accent.
+The clean-clone workflow builds the container and verifies decision logic, browser flow, and generated audio. A browser mic fixture feeds a known WAV through the real MediaRecorder and recognition path; it is not a test of your physical microphone.
 
 ## Voice credits
 
 Original Aloka copy is voiced using Sulabh Katiyar’s [Indic Tiny TTS Telugu](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-telugu), [Hindi](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-hindi), and [Indian English](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english) models. See their model cards and component licences (including CC BY 4.0 acoustic models); Telugu voice data comes from [AI4Bharat Rasa](https://huggingface.co/datasets/ai4bharat/Rasa). For tone and code-switching, the script took cues from admissions conversations such as this [English–Telugu Telangana MBA reporting video](https://www.youtube.com/watch?v=AL38Q_h5qUE). Also see [V6 Telangana casual conversation](https://www.youtube.com/watch?v=CKe3bK09YOA), [ETV Telangana ICET context](https://www.youtube.com/watch?v=oe0rT2JPueY), [Hindi student counselling](https://www.youtube.com/watch?v=ST9KRhBDvac), and [Hindi admissions walkthrough](https://www.youtube.com/watch?v=6M0R_zR2vNA). No clip or speaker identity from these references is used.
+
+Speech recognition uses [Whisper Base ONNX](https://huggingface.co/onnx-community/whisper-base) with [Transformers.js](https://github.com/huggingface/transformers.js) and [ONNX Runtime](https://github.com/microsoft/onnxruntime). No speech-service account or key is required.
+Telugu recognition uses [AI4Bharat IndicConformer browser-compatible weights](https://huggingface.co/parismitaglobalsolutions/indicconformer-sherpa-onnx) (MIT); its audio feature preparation follows the published [NeMo preprocessing design in onnx-asr](https://github.com/istupakov/onnx-asr/blob/main/preprocessors/nemo.py).

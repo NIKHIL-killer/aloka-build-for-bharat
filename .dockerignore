@@ -3,5 +3,7 @@
 .env
 .env.*
 node_modules
+public/recognition
+public/speech
 test
 *.zip

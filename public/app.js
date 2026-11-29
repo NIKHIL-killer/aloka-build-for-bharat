@@ -1,5 +1,7 @@
+import { lookupEducation } from './catalog.js?v=offline1';
+import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=offline1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
-import { words } from './words.js?v=voice2';
+import { words } from './words.js?v=offline1';
 
 const $ = selector => document.querySelector(selector);
 const element = (tag, content, className) => {
@@ -9,12 +11,12 @@ const element = (tag, content, className) => {
   return node;
 };
 
-const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
 let language = '';
 let state = empty();
 let turns = [];
 let recording = null;
-let received = false;
+const loadedLanguages = new Set();
 let speaking = null;
 let speechGeneration = 0;
 let lastSpoken = '';
@@ -24,9 +26,11 @@ let clipboardCard = '';
 let assetManifest;
 let slower = false;
 let example = '';
+let catalogCard = null;
 
 const labels = () => words[language || "en"];
 const interfaceWords = words.en;
+const readyStatus = () => micAvailable() ? loadedLanguages.has(language) ? 'ready' : 'readyInitial' : 'noMic';
 
 function message(role, content) {
   const row = element('p', '', 'bubble ' + role);
@@ -61,7 +65,7 @@ async function speak(text) {
   const lang = language;
   status('thinking');
   try {
-    assetManifest ??= fetch('./speech/index.json?v=voice2').then(response => {
+    assetManifest ??= fetch('./speech/index.json?v=offline1').then(response => {
       if (!response.ok) throw new Error('Speech assets unavailable');
       return response.json();
     }).catch(() => ({}));
@@ -72,7 +76,7 @@ async function speak(text) {
     if (!phrases.length) throw new Error('No matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=voice2', document.baseURI));
+      const audio = new Audio(new URL(phrase + '?v=offline1', document.baseURI));
       audio.playbackRate = slower ? 0.83 : 1;
       audio.onplaying = () => { if (generation === speechGeneration) status('speaking'); };
       const player = { audio, resolve: null };
@@ -84,11 +88,11 @@ async function speak(text) {
         audio.play().catch(reject);
       });
     }
-    if (generation === speechGeneration) { speaking = null; status(Recognition ? 'ready' : 'noMic'); }
+    if (generation === speechGeneration) { speaking = null; status(readyStatus()); }
   } catch {
     if (generation !== speechGeneration) return;
     const synthesis = window.speechSynthesis;
-    const voice = lang !== 'te' && synthesis?.getVoices().find(candidate =>
+    const voice = synthesis?.getVoices().find(candidate =>
       candidate.lang.toLowerCase().startsWith(lang));
     if (!voice || !window.SpeechSynthesisUtterance) return status('noVoice');
     const utterance = new SpeechSynthesisUtterance(text);
@@ -138,6 +142,18 @@ function renderResult() {
   delete target.dataset.state;
   clipboardCard = '';
   button.hidden = true;
+  if (catalogCard) {
+    target.dataset.state = 'catalog';
+    target.append(element('h3', catalogCard.title), element('p', catalogCard.summary),
+      element('p', dict.nextStep + ': ' + catalogCard.nextStep));
+    const sources = element('div', '', 'sources');
+    for (const item of catalogCard.links) sources.append(link(item.label, item.url));
+    target.append(sources);
+    clipboardCard = [catalogCard.title, catalogCard.summary, dict.nextStep + ': ' + catalogCard.nextStep,
+      ...catalogCard.links.map(item => item.label + ': ' + item.url)].join('\n');
+    button.hidden = false;
+    return catalogCard.reply[language] || catalogCard.reply.en;
+  }
   if (stage === 'documents') {
     const p = providers[state.program];
     const known = state.program === 'nitw';
@@ -222,6 +238,7 @@ function renderChoices() {
   choices.replaceChildren();
   if (!language) return;
   const stage = next(state);
+  if (catalogCard) return;
   const items = stage === 'exam'
     ? [...(providers[state.program]?.exams || []).map(exam => [exam, exam]), ['not yet', 'Not yet']]
     : options[stage] || [];
@@ -248,18 +265,25 @@ function accept(value, shown = value) {
   const text = shown.trim().slice(0, 280);
   turns.push(text);
   const previousStage = next(state);
-  state = turn(state, value.trim().slice(0, 280));
+  const input = value.trim().slice(0, 280);
+  const updated = turn(state, input);
+  const progressingGuide = !catalogCard && (
+    (previousStage === 'program' && state.degree && updated.program) ||
+    (state.program && (updated.exam !== state.exam || updated.certificate !== state.certificate))
+  );
+  catalogCard = progressingGuide ? null : lookupEducation(input, catalogCard);
+  if (!catalogCard) state = updated;
   document.body.classList.add('session-active');
   message('user', text);
   let reply = sync();
-  if (next(state) === 'marks' && previousStage === 'marks' && state.marks === null) {
+  if (!catalogCard && next(state) === 'marks' && previousStage === 'marks' && state.marks === null) {
     reply = labels().repeatMarks;
     audioParts = [];
   }
   message('aloka', reply);
   $('#answer').value = '';
   $('#type-mode').open = false;
-  status(Recognition ? 'ready' : 'noMic');
+  status(readyStatus());
   void speak(reply);
 }
 
@@ -271,59 +295,69 @@ function activity(active) {
 function cancelRecording() {
   const session = recording;
   recording = null;
-  if (session) {
-    try { session.abort(); } catch {}
-  }
+  session?.mic.cancel();
   activity(false);
+}
+
+function micFailure(error) {
+  cancelRecording();
+  $('#type-mode').open = true;
+  status(error?.name === 'NotAllowedError' || error?.name === 'SecurityError'
+    ? 'micDenied' : error?.name === 'NotFoundError' ? 'noInput' : 'micError');
 }
 
 function startMic() {
   if (!language) return status('chooseLanguage');
-  if (!Recognition) {
+  if (!micAvailable()) {
     $('#type-mode').open = true;
     return status('noMic');
   }
   if (recording) {
-    try { recording.stop(); } catch { cancelRecording(); }
+    if (recording.started) recording.mic.stop();
+    else { cancelRecording(); status('ready'); }
     return;
   }
   stopOutput();
-  received = false;
-  const session = new Recognition();
+  const lang = language;
+  const session = { mic: null, started: false };
+  session.mic = openMic(async audio => {
+    if (recording !== session) return;
+    activity(false);
+    session.started = false;
+    status(loadedLanguages.has(lang) ? 'transcribing' : 'speechSetup');
+    try {
+      const transcript = (await transcribeLocal(audio, lang)).replace(/\s+/g, ' ').trim().slice(0, 280);
+      if (recording !== session) return;
+      recording = null;
+      if (!transcript || /^\s*[[(].*[)\]]\s*$/u.test(transcript)) {
+        status('noSpeech');
+        return;
+      }
+      // Review marks, scores and corrections rather than silently acting on a misheard number.
+      if (['marks', 'exam', 'confirm'].includes(next(state)) || /[0-9%०-९౦-౯]/u.test(transcript)) {
+        $('#type-mode').open = true;
+        $('#answer').value = transcript;
+        status('review');
+        $('#answer').focus();
+      } else {
+        accept(transcript);
+      }
+    } catch {
+      if (recording !== session) return;
+      cancelRecording();
+      $('#type-mode').open = true;
+      status('speechUnavailable');
+    }
+  }, error => { if (recording === session) micFailure(error); });
   recording = session;
-  session.lang = labels().locale;
-  session.continuous = false;
-  session.interimResults = true;
-  session.onstart = () => {
-    if (recording !== session) return;
-    activity(true);
+  activity(true);
+  status('micStarting');
+  void session.mic.start().then(started => {
+    if (!started || recording !== session) return;
+    session.started = true;
     status('listening');
-  };
-  session.onresult = event => {
-    if (recording !== session) return;
-    const transcript = Array.from(event.results).map(result => result[0]?.transcript || '').join(' ').trim();
-    if (!transcript) return;
-    received = true;
-    $('#type-mode').open = true;
-    $('#answer').value = transcript.slice(0, 280);
-    if (event.results[event.results.length - 1]?.isFinal) status('review');
-  };
-  session.onerror = event => {
-    if (recording !== session) return;
-    recording = null;
-    activity(false);
-    $('#type-mode').open = true;
-    status(received ? 'review' : event.error === 'not-allowed' || event.error === 'service-not-allowed'
-      ? 'micDenied' : event.error === 'network' ? 'micNetwork' : 'micError');
-  };
-  session.onend = () => {
-    if (recording !== session) return;
-    recording = null;
-    activity(false);
-    status(received ? 'review' : 'micError');
-    if (received) $('#answer').focus();
-  };
-  try { session.start(); } catch { cancelRecording(); status('micError'); }
+    void warmSpeech(lang).then(() => { loadedLanguages.add(lang); }).catch(() => {});
+  }).catch(error => { if (recording === session) micFailure(error); });
 }
 
 function reset() {
@@ -332,6 +366,7 @@ function reset() {
   state = empty();
   turns = [];
   example = '';
+  catalogCard = null;
   document.body.classList.remove('session-active');
   $('#answer').value = '';
   $('#dialog').replaceChildren();
@@ -339,7 +374,7 @@ function reset() {
   sync();
   audioParts = [];
   message('aloka', language ? labels().start : interfaceWords.chooseIntro);
-  status(Recognition ? 'ready' : 'noMic');
+  status(readyStatus());
 }
 
 function localize() {
@@ -375,10 +410,13 @@ for (const button of document.querySelectorAll('[data-intent]')) {
   button.addEventListener('click', () => {
     example = button.dataset.intent;
     audioParts = [];
-    const reply = labels()['example_' + example];
-    message('aloka', reply);
-    if (language) void speak(reply);
-    else status('chooseLanguage');
+    if (!language) {
+      message('aloka', labels()['example_' + example]);
+      status('chooseLanguage');
+    } else {
+      const question = { study: 'Engineering colleges in India', exams: 'JEE Main entrance exam', apply: 'National Scholarship Portal' }[example];
+      accept(question, button.textContent);
+    }
   });
 }
 $('#slow').disabled = true;

@@ -1,6 +1,8 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { words } from '../public/words.js';
+import { catalogSpeech } from '../public/catalog.js';
+import { buildRecognition } from "./build-recognition.mjs";
 
 const output = process.argv[2] || '.pages';
 const mode = process.argv[3] || 'site';
@@ -15,6 +17,9 @@ const generated = {};
 for (const [lang, w] of Object.entries(words)) {
   const sentences = new Set();
   const add = text => { if (text.trim()) sentences.add(text.trim()); };
+  if (lang === "en") add("What scholarships can I apply for?");
+  if (lang === "te") add("తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి?");
+  for (const phrase of catalogSpeech()) if (phrase.locale === lang) add(phrase.text);
   for (const key of ['start','program','degree','category','marks','exam','certificate','confirm','coverage',
     'getProv','reviewOptions','checkNotice','unknownDoc','notSelection','spokenPassGeneric','spokenBelowGeneric',
     'docUnconfirmed','repeatMarks','example_study','example_exams','example_apply']) add(w[key]);
@@ -38,3 +43,5 @@ for (const [lang, w] of Object.entries(words)) {
   });
 }
 writeFileSync(output + '/speech/index.json', JSON.stringify(generated));
+
+await buildRecognition(output);

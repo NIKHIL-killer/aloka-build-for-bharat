@@ -8,7 +8,7 @@ from huggingface_hub import snapshot_download
 models = {
     "te": ("telugu", "fb552545f06d76d7b5d6365827b69c0bda465767"),
     "hi": ("hindi", "e15ac436560eb24d115d47c0783f62f10a02d30a"),
-    "en": ("english", "main"),
+    "en": ("english", "eea5d4a578c0f18173825a037487cf9c47ed4247"),
 }
 acronyms = {
     "te": {"TG ICET": "టీ జీ ఐసెట్", "GMAT": "జీమ్యాట్", "CAT": "క్యాట్", "MAT": "మ్యాట్"},
