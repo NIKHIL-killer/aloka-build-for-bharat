@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <rect width="48" height="48" rx="15" fill="#143f34"/>
-  <path d="M11 32c4-8 8-11 13-11s9 3 13 11M15 32h18" fill="none" stroke="#f7e8b2" stroke-width="2" stroke-linecap="round"/>
-  <path d="M24 8v7m-9-3 3 4m15-4-3 4" stroke="#ffc56e" stroke-width="2" stroke-linecap="round"/>
-  <circle cx="24" cy="28" r="2" fill="#ffc56e"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 56">
+  <defs>
+    <linearGradient id="flame" x1="40" y1="6" x2="18" y2="42" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3980ff"/>
+      <stop offset=".58" stop-color="#0759ea"/>
+      <stop offset="1" stop-color="#063cad"/>
+    </linearGradient>
+  </defs>
+  <rect x=".75" y=".75" width="54.5" height="54.5" rx="16" fill="#eef5ff" stroke="#d7e7ff" stroke-width="1.5"/>
+  <path fill="url(#flame)" fill-rule="evenodd" d="M28.9 7.8c.6 8-11 10.4-11 19.2a10.2 10.2 0 0 0 20.4 0c0-4.7-2.3-8.6-6-11.9.4 3.2-.2 5.1-1.8 6.5 1.1-5.4.3-10.2-1.6-13.8Zm-.4 17c-1.4 3.3-4.4 3.9-4.4 7.2a4 4 0 0 0 8 0c0-2.6-1.4-4.9-3.6-7.2Z"/>
+  <path fill="#084cce" d="M22.8 39.8a2 2 0 0 1 2-2h6.4a2 2 0 0 1 2 2v5.3H22.8z"/>
+  <path d="M20.5 45.1h15" fill="none" stroke="#084cce" stroke-linecap="round" stroke-width="2.6"/>
 </svg>
