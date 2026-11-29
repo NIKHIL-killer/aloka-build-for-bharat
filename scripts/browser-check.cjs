@@ -67,10 +67,11 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     });
     await page.goto(base);
     await page.locator('[data-lang=' + lang + ']').click();
+    await page.waitForFunction(value => performance.getEntriesByName('aloka-model-ready-' + value).length > 0,
+      lang, {timeout: 100000});
+    if (lang === 'en') await page.locator('#continuous').click();
     await page.locator('#mic').click();
     await page.waitForFunction(() => document.querySelector('#voice-status').textContent.startsWith('Listening'));
-    await page.waitForTimeout(4700);
-    if (await page.locator('#mic').getAttribute('aria-pressed') === 'true') await page.locator('#mic').click();
     await page.waitForFunction(() => document.querySelectorAll('.bubble.user').length > 0 ||
       /didn’t catch|Could not load/.test(document.querySelector('#voice-status').textContent),
       undefined, {timeout: 110000});
@@ -79,6 +80,15 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     assert.match(await page.locator('#result h3').innerText(), expectedTitle);
     assert.match(await page.locator('#result a').first().getAttribute('href'), expectedLink);
     assert.ok(await page.locator('.bubble.user').last().innerText());
+    await page.waitForFunction(() => performance.getEntriesByName('aloka-voice-response').length > 0);
+    const latency = await page.evaluate(() => performance.getEntriesByName('aloka-voice-response').at(-1).duration);
+    assert.ok(latency >= 1900 && latency < 10000, 'Unexpected warmed speech turnaround: ' + latency);
+    console.log(lang + ' warmed voice playback after last detected speech: ' + latency.toFixed(0) + ' ms');
+    if (lang === 'en') {
+      await page.waitForFunction(() => document.querySelector('#voice-status').textContent.startsWith('Listening'), undefined, {timeout: 30000});
+      await page.locator('#continuous').click();
+      assert.equal(await page.locator('#mic').getAttribute('aria-pressed'), 'false');
+    }
     assert.deepEqual(remote, []);
   } finally {
     await browser?.close();
@@ -149,6 +159,16 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     assert.match(await page.locator('#result a').first().getAttribute('href'), /scholarships.gov.in/);
     await answer('JEE Main');
     assert.match(await page.locator('#result a').first().getAttribute('href'), /nta\.nic\.in|nta\.ac\.in|nta\.gov\.in/);
+    await page.locator('#reset').click();
+    await answer('How do I apply for MCA?');
+    assert.equal(await page.locator('#result').getAttribute('data-topic'), 'mca');
+    await answer('NIMCET 2026');
+    assert.match(await page.locator('#result').innerText(), /NIMCET/i);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /JEE Main|JEE Advanced/i);
+    await answer('How do I apply for JEE Main 2027?');
+    assert.equal(await page.locator('#result').getAttribute('data-topic'), 'jee');
+    assert.match(await page.locator('#result').innerText(), /JEE/i);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /NIMCET|Master of Computer Applications/i);
     assert.deepEqual(errors, []);
     console.log('PASS: Telugu transcript fixture, marks correction, official result links, language switch, clear session and 360px layout.');
   } finally {

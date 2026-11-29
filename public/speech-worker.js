@@ -12,7 +12,7 @@ env.backends.onnx.wasm.wasmPaths = sameOrigin('./recognition/');
 let pending;
 let telugu;
 function teluguEngine() {
-  return telugu ??= import('./telugu-asr.js?v=offline1').then(module => module.loadTelugu())
+  return telugu ??= import('./telugu-asr.js?v=flow1').then(module => module.loadTelugu())
     .catch(error => { telugu = null; throw error; });
 }
 function engine() {
@@ -25,7 +25,12 @@ function engine() {
 
 const languages = { te: 'telugu', hi: 'hindi', en: 'english' };
 
-self.onmessage = async ({ data }) => {
+let running = Promise.resolve();
+self.onmessage = ({data}) => {
+  if (data.op === 'warm') void handle(data);
+  else running = running.then(() => handle(data));
+};
+async function handle(data) {
   try {
     if (data.language === 'te') {
       const localTelugu = await teluguEngine();
@@ -42,4 +47,4 @@ self.onmessage = async ({ data }) => {
   } catch (error) {
     self.postMessage({ op: 'error', id: data.id, detail: String(error?.message || error) });
   }
-};
+}

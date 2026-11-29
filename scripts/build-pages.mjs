@@ -1,7 +1,9 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { words } from '../public/words.js';
 import { catalogSpeech } from '../public/catalog.js';
+import { admissionsSpeech } from '../public/admissions.js';
+import { examDocumentSpeech } from '../public/exam-documents.js';
 import { buildRecognition } from "./build-recognition.mjs";
 
 const output = process.argv[2] || '.pages';
@@ -14,6 +16,19 @@ if (mode === 'site') {
 }
 mkdirSync(output + '/speech', { recursive: true });
 const generated = {};
+const groups = [];
+function synthesize(lang, items) {
+  return new Promise((resolve, reject) => {
+    const proc = spawn(process.env.VOICE_PYTHON || 'python3', ['scripts/synthesize.py', lang], {
+      timeout: 240000, stdio: ['pipe', 'inherit', 'inherit'],
+      env: { ...process.env, HF_HUB_DISABLE_XET: '1', HF_HUB_DISABLE_PROGRESS_BARS: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
+    });
+    proc.stdin.on('error', reject);
+    proc.on('error', reject);
+    proc.on('exit', code => code === 0 ? resolve() : reject(new Error('Speech build failed: ' + lang + ' (' + code + ')')));
+    proc.stdin.end(JSON.stringify(items));
+  });
+}
 for (const [lang, w] of Object.entries(words)) {
   const sentences = new Set();
   const add = text => { if (text.trim()) sentences.add(text.trim()); };
@@ -31,17 +46,14 @@ for (const [lang, w] of Object.entries(words)) {
       add(marks >= threshold ? w.spokenPass(marks, threshold) : w.spokenBelow(marks, threshold));
     }
   }
+  for (const phrase of [...admissionsSpeech(), ...examDocumentSpeech()]) if (phrase.locale === lang) add(phrase.text);
   generated[lang] = {};
   const items = [...sentences].map((text, index) => {
     const name = lang + '-' + (index + 1) + '.wav';
     generated[lang][text] = './speech/' + name;
     return [text, output + '/speech/' + name];
   });
-  execFileSync(process.env.VOICE_PYTHON || 'python3', ['scripts/synthesize.py', lang], {
-    input: JSON.stringify(items), timeout: 180000, stdio: ['pipe', 'inherit', 'inherit'],
-    env: { ...process.env, HF_HUB_DISABLE_XET: '1', HF_HUB_DISABLE_PROGRESS_BARS: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
-  });
+  groups.push([lang, items]);
 }
+await Promise.all([buildRecognition(output), ...groups.map(([lang, items]) => synthesize(lang, items))]);
 writeFileSync(output + '/speech/index.json', JSON.stringify(generated));
-
-await buildRecognition(output);

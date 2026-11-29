@@ -2,11 +2,11 @@
 
 **Speak your question. See your next step.**
 
-Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. Ask about college admissions, entrance exams, and education funding in Telugu, Hindi or English. The two Telangana MBA examples show how Aloka checks details and produces a source-backed next step.
+Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. Ask about college admissions, entrance exams, and education funding in Telugu, Hindi or English. Guided JEE and MCA routes ask for the facts that change the next step. Two Telangana MBA examples show how Aloka handles corrections and a missing certificate.
 
 ## Record without Docker
 
-Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. It runs speech recognition on the device and plays original Aloka replies rendered at build time. Allow the microphone, tap **Tap to speak**, and pause or tap again to finish. the first use downloads about 100 MB for English/Hindi or 220 MB for Telugu of model/runtime files from the app’s own origin. Rehearse one question before recording on a slower connection. If permission is blocked, allow microphone access for the site in Chrome’s site settings. Typed interaction works without loading the speech model.
+Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. It runs speech recognition on the device and plays original Aloka replies rendered at build time. Choose a language while you set up, then allow microphone access and ask a question. A two-second pause ends a turn; tap again to finish sooner. Turn on **Hands-free** to restart the mic after each reply, then turn it off to stop. The app listens only in an active session and stops when the tab is hidden. the first use downloads about 100 MB for English/Hindi or 220 MB for Telugu of model/runtime files from the app’s own origin. Load one practice question before recording. The two-second pause is an end-of-turn target, not a first-download or all-device guarantee. If permission is blocked, allow microphone access for the site in Chrome’s site settings. Typed interaction works without loading the speech model.
 
 Submit the public **GitHub repository** in Scaler’s repository field. Use the hosted HTTPS link only in the optional live link field. Do not submit localhost as a public URL.
 
@@ -21,6 +21,11 @@ docker compose up
 Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes port 8080. If another app already uses it, set `ALOKA_PORT` to 8081 and open localhost:8081 instead. Use a current Chrome or Edge with microphone access. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
 
 For development without Docker, use Node.js 22+ and run `npm start`. For voice outside Docker, install curl and tar plus `onnxruntime numpy huggingface_hub==0.36.0` into a Python virtual environment and run `node scripts/build-pages.mjs public assets` with that environment active. `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
+
+## Admissions conversations
+- **JEE Main:** ask a targeted question about exam eligibility, registration documents, or counselling. Aloka separates eligibility to take the exam from admission to a college. It links the relevant official bulletin rather than applying the same criteria everywhere.
+- **MCA:** choose NIMCET or a state/university route. Aloka asks about degree, mathematics and marks when the route needs them; it does not treat a year without a published notice as eligible.
+- **JEE Advanced:** IIT exam guidance is distinct from JEE Main, and the applicable registration/admission criteria can be different.
 
 ## Two short recording routes
 
@@ -60,7 +65,7 @@ Open the document source on-screen and show the next-step card. If microphone ac
 
 ## How it works
 
-1. MediaRecorder captures a short question. A Web Worker runs AI4Bharat IndicConformer for Telugu and Whisper Base for Hindi and English, using WebAssembly from same-origin assets, not from the browser speech service. Most turns are sent automatically; numbers and eligibility checkpoints go to the editable composer for review.
+1. An AudioWorklet captures mono audio without playing it back, with MediaRecorder as a fallback. The decoder starts during the pause, discards previews when speech resumes, and answers after about two seconds of silence. The selected model warms while you read the page, unless the browser is in data-saving mode. A Web Worker runs AI4Bharat IndicConformer for Telugu and Whisper Base for Hindi and English, using WebAssembly from same-origin assets, not from the browser speech service. Most turns are sent automatically; numbers and eligibility checkpoints go to the editable composer for review.
 2. A multilingual parser collects programme, intake, degree, category, aggregate, exam and certificate status. Corrections invalidate the prior confirmation. The rules are structured and deterministic, not guessed by a language model.
 3. The response uses an original, pre-rendered neural voice in the chosen language. Exact spoken marks are pre-rendered for the supported demo values; other cases still get a truthful spoken eligibility summary and the exact result in the English card. The output is available in text in all cases. Google Chrome with the mic enabled is the tested browser. Recognition can still miss numbers, accents, or mixed-language proper names.
 4. The result card links the original documents and can be copied without carrying the conversation. There is no login, analytics, database, or conversation logging; reload or Clear Session removes in-page state. Microphone audio stays on-device. The neural audio is synthesized during the build and contains no microphone input.

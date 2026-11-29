@@ -2,6 +2,7 @@ export const words = {
   en: {
     thinking: 'Thinking…',
     speaking: 'Speaking…',
+    finishTurn: 'Finish speaking',
     micDenied: 'Microphone access was denied. Allow it for Aloka in your browser and tap again.',
     micStarting: 'Starting the microphone…',
     speechSetup: 'Setting up on-device speech. The first question can take a minute.',
@@ -34,7 +35,7 @@ export const words = {
     coverage: 'I do not have a verified rule for that programme or year. I won’t use a previous year’s rule as current advice.',
     ready: 'Tap the mic and ask a question.',
     readyInitial: 'Tap the mic and ask a question. The first use loads a speech model.',
-    listening: 'Listening. Pause after your question or tap to finish.',
+    listening: 'Listening. Pause for two seconds or tap to finish.',
     review: 'Review the transcript below, then send it.',
     noMic: 'Mic access needs a current browser on HTTPS or localhost. You can still type below.',
     micError: 'Couldn’t transcribe that. Check mic permission, try again, or use the text field.',
