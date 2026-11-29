@@ -34,6 +34,9 @@ test('supports English, Hindi and Telugu questions, distinguishing routes', () =
   assert.equal(lookupEducation('मैं प्रगति छात्रवृत्ति के लिए आवेदन कैसे करूँ?').id, 'pragati');
   assert.equal(lookupEducation('ఈపాస్ ఫీజు ఎలా వస్తుంది?').id, 'epass');
   assert.equal(lookupEducation('engineering colleges in Telangana').id, 'region-telangana');
+  assert.equal(lookupEducation('తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి').id, 'region-telangana');
+  assert.equal(lookupEducation("What's Colourships Can I Apply for?").id, 'nsp');
+  assert.equal(lookupEducation('Jee ki men kili, How to apply?').id, 'jee-main');
 });
 
 test('guided MBA is preserved, unsupported details are routed without guesses', () => {

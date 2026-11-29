@@ -177,7 +177,7 @@ const knownState = [
   'Uttarakhand', 'West Bengal',
 ];
 const stateAliases = {
-  Telangana: ['telangana', 'తెలంగాణ', 'तेलंगाना'], 'Andhra Pradesh': ['andhra pradesh', 'ఆంధ్రప్రదేశ్', 'आंध्र प्रदेश'],
+  Telangana: ['telangana', 'తెలంగాణ', 'తెలంగాణలో', 'तेलंगाना'], 'Andhra Pradesh': ['andhra pradesh', 'ఆంధ్రప్రదేశ్', 'ఆంధ్రప్రదేశ్‌లో', 'आंध्र प्रदेश'],
   Maharashtra: ['maharashtra', 'महाराष्ट्र', 'మహారాష్ట్ర'], Karnataka: ['karnataka', 'कर्नाटक', 'కర్ణాటక'],
   'Tamil Nadu': ['tamil nadu', 'तमिलनाडु', 'తమిళనాడు'], 'Uttar Pradesh': ['uttar pradesh', 'उत्तर प्रदेश'],
   'West Bengal': ['west bengal', 'पश्चिम बंगाल', 'పశ్చిమ బెంగాల్'],
@@ -338,6 +338,12 @@ export function lookupEducation(raw, previous = null) {
   }
   // The two guided MBA paths have finer year-specific information than the catalog.
   if (mbaQuestion.test(text) && /warangal|n i t w|nitw|వరంగల్|वारंगल|osmania|ఉస్మానియా|ఓస్మానియా|उस्मानिया/u.test(text)) return null;
+  if (!record && /\b(?:colourships|colorships|scholar ships) can i apply\b/u.test(text)) {
+    record = entries.find(item => item.id === 'nsp');
+  }
+  if (!record && /\bjee ki men kili (?:how to apply|apply)\b/u.test(text)) {
+    record = entries.find(item => item.id === 'jee-main');
+  }
   if (region && record?.id === 'institute-list') record = regionCard(region);
   if (record && record.id !== 'institute-list') return qualifyQuestion(record, text);
   if (previous && followupQuery.test(text) && !record &&

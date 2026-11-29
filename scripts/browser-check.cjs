@@ -18,7 +18,7 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
   let browser;
   try {
     writeFileSync(raw, Buffer.from(await (await fetch(new URL(path, base))).arrayBuffer()));
-    execFileSync('ffmpeg', ['-loglevel','error','-i',raw,'-af','adelay=900,apad',
+    execFileSync('ffmpeg', ['-loglevel','error','-i',raw,'-af',lang === 'en' ? 'adelay=350,apad' : 'adelay=900,apad',
       '-t','12','-ac','1','-ar','16000',fixture]);
     browser = await chromium.launch({executablePath: chrome, args: [
       '--disable-dev-shm-usage', '--no-sandbox', '--use-fake-ui-for-media-stream',
@@ -35,8 +35,11 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     await page.waitForFunction(() => document.querySelector('#voice-status').textContent.startsWith('Listening'));
     await page.waitForTimeout(4700);
     if (await page.locator('#mic').getAttribute('aria-pressed') === 'true') await page.locator('#mic').click();
-    await page.waitForFunction(() => document.querySelector('#result').dataset.state === 'catalog',
+    await page.waitForFunction(() => document.querySelectorAll('.bubble.user').length > 0 ||
+      /didn’t catch|Could not load/.test(document.querySelector('#voice-status').textContent),
       undefined, {timeout: 110000});
+    assert.equal(await page.locator('#result').getAttribute('data-state'), 'catalog',
+      'Recognition/route failure: ' + await page.locator('#voice-status').innerText() + '\n' + await page.locator('#dialog').innerText());
     assert.match(await page.locator('#result h3').innerText(), expectedTitle);
     assert.match(await page.locator('#result a').first().getAttribute('href'), expectedLink);
     assert.ok(await page.locator('.bubble.user').last().innerText());
