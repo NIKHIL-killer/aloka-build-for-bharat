@@ -25,6 +25,14 @@ jobs:
             --data '{"language":"te","text":"మీ తదుపరి అడుగు చూడండి."}' \
             http://127.0.0.1:8080/api/say -o telugu.wav
           python3 -c "import wave; w=wave.open('telugu.wav'); assert w.getnframes() > 5000"
+      - name: Verify the browser flow with Telugu transcript fixtures
+        run: |
+          npm install --prefix "$RUNNER_TEMP/aloka-ui" --no-audit --no-fund playwright-core@1.62.1
+          CHROME_BIN="$(command -v google-chrome)" NODE_PATH="$RUNNER_TEMP/aloka-ui/node_modules" ALOKA_SCREENSHOT="$RUNNER_TEMP/aloka.png" node scripts/browser-check.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aloka-browser-check
+          path: ${{ runner.temp }}/aloka.png
       - name: Container logs
         if: failure()
         run: docker compose logs

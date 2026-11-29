@@ -133,6 +133,9 @@ function renderResult() {
   button.hidden = true;
   if (stage !== 'done' && stage !== 'coverage') {
     target.append(element('p', dict.pending));
+    if (stage === 'confirm') {
+      return dict.readBack(state.marks, state.exam === 'none' ? dict.noExam : state.exam) + dict.confirm;
+    }
     return dict[stage];
   }
   const decision = decide(state);
