@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f4ed">
+  <meta name="description" content="Aloka is a voice-first guide to the next step in Indian college admissions.">
+  <title>Aloka · Admissions in your own words</title>
+  <link rel="icon" href="/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="mast">
+    <div class="frame mast-row">
+      <a class="brand" href="/" aria-label="Aloka home"><img src="/mark.svg" alt="" width="40" height="40"><span>aloka<span class="brand-dot">.</span></span></a>
+      <div class="mast-tag"><span></span> Built for the way India talks</div>
+    </div>
+  </header>
+  <main class="frame">
+    <div class="hero">
+      <p class="eyebrow"><span></span> ADMISSIONS, IN YOUR OWN WORDS</p>
+      <h1>Speak your question.<br><em>See your next step.</em></h1>
+      <p class="lead" data-copy="lead"></p>
+      <div class="context"><span class="tag">TELANGANA</span><span class="tag">MBA ADMISSIONS</span><span class="tag archive">2026 RULES · DEMO</span></div>
+    </div>
+    <div class="workspace">
+      <section class="panel conversation" aria-labelledby="conversation-heading">
+        <div class="section-bar">
+          <div><p class="section-index">01 / TALK</p><h2 id="conversation-heading" data-copy="guide"></h2></div>
+          <div class="languages" aria-label="Conversation language">
+            <button type="button" data-lang="te" lang="te" aria-pressed="true">తెలుగు</button>
+            <button type="button" data-lang="hi" lang="hi" aria-pressed="false">हिन्दी</button>
+            <button type="button" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+        </div>
+        <div class="dialog" id="dialog" aria-live="polite" aria-relevant="additions text"></div>
+        <div class="speech-area">
+          <button class="mic" id="mic" type="button" aria-pressed="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-3 0h6"/></svg>
+            <span id="mic-label"></span>
+          </button>
+          <div class="speech-meta"><p id="voice-status" role="status"></p><button type="button" id="listen" class="quiet" data-copy="listen"></button></div>
+        </div>
+        <form id="composer">
+          <label class="sr-only" for="answer" data-copy="placeholder"></label>
+          <input id="answer" name="answer" type="text" maxlength="280" autocomplete="off" spellcheck="false">
+          <button class="send" type="submit" data-copy="send"></button>
+        </form>
+        <div id="choices" class="choices"></div>
+        <p class="privacy" data-copy="privacy"></p>
+      </section>
+      <aside class="panel route" aria-labelledby="route-heading">
+        <div class="section-bar">
+          <div><p class="section-index">02 / ACT</p><h2 id="route-heading" data-copy="route"></h2></div>
+          <span class="route-mark" aria-hidden="true">↗</span>
+        </div>
+        <div id="facts" class="facts"></div>
+        <div id="result" class="result" aria-live="polite"></div>
+        <div class="actions">
+          <button type="button" id="copy-card" class="outline" data-copy="copy" hidden></button>
+          <button type="button" id="reset" class="quiet" data-copy="reset"></button>
+        </div>
+      </aside>
+    </div>
+    <footer><span>ALOKA / BUILD FOR BHARAT</span><span data-copy="disclaimer"></span></footer>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

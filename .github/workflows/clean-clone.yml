@@ -1,0 +1,33 @@
+name: Clean clone
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test
+      - name: Start without keys or environment file
+        run: |
+          test ! -e .env
+          docker compose up --build -d --wait
+          curl --fail http://127.0.0.1:8080/healthz
+          curl --fail http://127.0.0.1:8080/ | grep -F "Speak your question"
+      - name: Verify Telugu audio fallback
+        run: |
+          curl --fail -H 'Content-Type: application/json' \
+            --data '{"language":"te","text":"మీ తదుపరి అడుగు చూడండి."}' \
+            http://127.0.0.1:8080/api/say -o telugu.wav
+          python3 -c "import wave; w=wave.open('telugu.wav'); assert w.getnframes() > 5000"
+      - name: Container logs
+        if: failure()
+        run: docker compose logs
+      - name: Stop test service
+        if: always()
+        run: docker compose down

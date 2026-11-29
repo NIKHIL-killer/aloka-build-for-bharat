@@ -1,2 +1,46 @@
-# aloka-build-for-bharat
-Aloka · A Telugu-first, source-backed admissions guide for Build for Bharat.
+# Aloka
+
+**Speak your question. See your next step.**
+
+Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. This Build for Bharat prototype demonstrates one concrete workflow: explain an MBA route in Telugu, Hindi or English, catch a misheard answer, and produce an official-source checklist the student can take away.
+
+## Run from a fresh clone
+
+Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First build needs internet access to pull Node and install the offline speech package.
+
+```sh
+docker compose up
+```
+
+Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes the app to loopback only. Use Chrome with the microphone allowed for browser speech recognition. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
+
+For development without Docker, use Node.js 22+ and run `npm start`. For local output fallback install `espeak-ng` (included automatically with Docker). `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker.
+
+## The 90-second recording route
+
+Choose **తెలుగు**. Tap **మాట్లాడండి**, allow the mic and speak one reply at a time. Inspect the recognized text and tap **పంపండి**. Do not read the example cards as if they were microphone input.
+
+1. **నేను బీటెక్ పూర్తి చేశాను. వరంగల్ ఎన్ ఐ టీ లో ఎంబీఏ చేయాలి.**
+2. **జనరల్.**
+3. **యాభై తొమ్మిది శాతం.** (59%)
+4. **క్యాట్ స్కోరు ఉంది.**
+5. **నా డిగ్రీ సర్టిఫికెట్ ఇంకా రాలేదు.**
+6. When the read-back asks for confirmation: **కాదు, అరవై తొమ్మిది శాతం.** (Correct it to 69%.)
+7. **అవును.** Aloka shows why 69% passes the archived 60% marks check, what to do about the missing certificate, and the official verification source.
+
+Open the document source on-screen and show the next-step card. If Chrome recognition cannot connect, click the input and dictate with **Wispr Flow** using its configured shortcut. That is live voice input through Wispr rather than Aloka's in-browser mic; identify it accurately on the recording. Text and example buttons are accessibility and troubleshooting fallbacks, not replacements for the voice demo. Use **వినండి** to replay the last response. Headphones help keep the mic from hearing the previous reply.
+
+## Verified scope, not a nationwide rules database
+
+- NIT Warangal MBA, historical 2026 example. The [official MBA page](https://beta.nitw.ac.in/admissions/mba/) gives academic requirements and accepted exams. The [2026 verification notice](https://admissions.nitw.ac.in/postcontent/81ea1d9c405c40d7903a67c29c89f467) lists the degree or provisional pass certificate. Selection is separate.
+- Osmania Day MBA, historical 2026 example. [TG ICET counselling](https://tgicet.nic.in/default.aspx) and [Osmania admissions](https://admissions.osmania.ac.in/Home.aspx) are linked separately. Aloka does not infer the Day MBA certificate alternative from the evening programme.
+- The guide is deliberately bounded. A future intake or unsupported programme stays unverified. No applications, payments, seat predictions, degree-to-percentage conversions, or submissions are performed.
+
+## How it works
+
+1. A press-to-speak control uses the browser recognition API, then puts editable text in the composer. The user always submits the reviewed transcript.
+2. A multilingual parser collects programme, intake, degree, category, aggregate, exam and certificate status. Corrections invalidate the prior confirmation. The rules are structured and deterministic, not guessed by a language model.
+3. The response uses a matching browser speech voice when available, and otherwise the local eSpeak NG voice inside the container. The output is available in text in all cases. Chromium variants and networks differ in recognition support; Google Chrome with the mic enabled is the intended live-recording browser.
+4. The result card links the original documents and can be copied without carrying the conversation. There is no login, analytics, database, or conversation logging; reload or Clear Session removes in-page state. Browser recognition may send speech to the browser provider. The local audio fallback receives only Aloka’s reply text, not microphone audio.
+
+The clean-clone workflow builds the container, checks the root route and verifies the Telugu audio response. It does not claim to test anyone’s microphone or spoken accent.
