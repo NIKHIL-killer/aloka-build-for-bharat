@@ -12,10 +12,11 @@ env.backends.onnx.wasm.proxy = false;
 env.backends.onnx.wasm.wasmPaths = sameOrigin('./recognition/');
 
 let pending;
-let telugu;
-function teluguEngine() {
-  return telugu ??= import('./telugu-asr.js?v=flow1').then(module => module.loadTelugu())
-    .catch(error => { telugu = null; throw error; });
+const indic = new Map();
+function indicEngine(language) {
+  if (!indic.has(language)) indic.set(language, import('./telugu-asr.js?v=voice4')
+    .then(module => module.loadIndic(language)).catch(error => { indic.delete(language); throw error; }));
+  return indic.get(language);
 }
 function engine() {
   if (!pending) pending = pipeline('automatic-speech-recognition', 'onnx-community/whisper-base', {
@@ -34,10 +35,10 @@ self.onmessage = ({data}) => {
 };
 async function handle(data) {
   try {
-    if (data.language === 'te') {
-      const localTelugu = await teluguEngine();
+    if (data.language === 'te' || data.language === 'hi') {
+      const local = await indicEngine(data.language);
       if (data.op === 'warm') return self.postMessage({ op: 'ready', id: data.id });
-      return self.postMessage({ op: 'text', id: data.id, text: await localTelugu(data.audio) });
+      return self.postMessage({ op: 'text', id: data.id, text: await local(data.audio) });
     }
     const transcribe = await engine();
     if (data.op === 'warm') return self.postMessage({ op: 'ready', id: data.id });

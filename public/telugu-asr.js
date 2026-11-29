@@ -33,29 +33,36 @@ async function features(audio) {
     length: new Tensor('int64', BigInt64Array.of(BigInt(frames)), [1])};
 }
 
-async function teluguWeights() {
-  const bytes = new Uint8Array(197595693);
-  const cache = await globalThis.caches?.open('aloka-telugu-asr-20261129').catch(() => null);
+const packs = {
+  te: {size:197595693, site:'indic-te/', cache:'aloka-telugu-asr-20261129'},
+  hi: {size:197595593, site:'indic-hi/', cache:'aloka-hindi-asr-20261129'},
+};
+
+async function indicWeights(pack) {
+  const bytes = new Uint8Array(pack.size);
+  const cache = await globalThis.caches?.open(pack.cache).catch(() => null);
   const size = 64 * 1024 * 1024;
   for (let i = 0, offset = 0; offset < bytes.length; i++, offset += size) {
-    const url = new URL('indic-te/model.int8.onnx.' + i, root);
+    const url = new URL(pack.site + 'model.int8.onnx.' + i, root);
     const previous = await cache?.match(url);
     const response = previous || await fetch(url);
-    if (!response.ok) throw new Error('Telugu recognition weights unavailable.');
+    if (!response.ok) throw new Error('Indic recognition weights unavailable.');
     const copy = !previous && cache ? response.clone() : null;
     const part = new Uint8Array(await response.arrayBuffer());
-    if (part.length !== Math.min(size, bytes.length - offset)) throw new Error('Incomplete Telugu speech model.');
+    if (part.length !== Math.min(size, bytes.length - offset)) throw new Error('Incomplete Indic speech model.');
     bytes.set(part, offset);
     if (copy) void cache.put(url, copy).catch(() => {});
   }
   return bytes;
 }
 
-export async function loadTelugu() {
+export async function loadIndic(language) {
+  const pack = packs[language];
+  if (!pack) throw new Error('Unknown speech model.');
   const [session, dictionary] = await Promise.all([
-    teluguWeights().then(weights => InferenceSession.create(weights, {executionProviders: ['wasm']})),
-    fetch(new URL('indic-te/vocab.txt', root)).then(result => {
-      if (!result.ok) throw new Error('Telugu vocabulary unavailable.');
+    indicWeights(pack).then(weights => InferenceSession.create(weights, {executionProviders: ['wasm']})),
+    fetch(new URL(pack.site + 'vocab.txt', root)).then(result => {
+      if (!result.ok) throw new Error('Indic vocabulary unavailable.');
       return result.text();
     }),
   ]);

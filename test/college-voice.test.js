@@ -80,3 +80,9 @@ test('ambiguous or unrecognized replacements never reuse the old college', () =>
     assert.equal(collegeVoiceSpeech().filter(p=>p.locale===language).length,4);
   }
 });
+
+test('CTC Hindi and Telugu partial acronym recognition asks instead of substituting', () => {
+  assert.equal(resolve('क्या आपका मतलब नट वरंगल है',{fromVoice:true}).kind,'confirm');
+  assert.equal(resolve('ఎన్టీ వరంగల్ గురించి అడుగుతున్నాను',{fromVoice:true}).candidates[0].id,'josaa-228');
+  assert.equal(resolve('काकतीय विश्वविद्यालय वरंगल में एमबीए',{fromVoice:true}).candidates[0].id,'kakatiya');
+});

@@ -3,7 +3,7 @@ import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from '.
 import { extractDocuments } from './exam-documents.js?v=flow1';
 import { admissionsTurn, admissionsCard } from './admissions.js?v=flow1';
 import { lookupEducation } from './catalog.js?v=flow1';
-import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=voice3';
+import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=voice4';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
 import { words } from './words.js?v=flow1';
 
@@ -423,6 +423,9 @@ function accept(value, shown = value, fromMic = false) {
     const useLegacy = legacyInstitute && (!candidate || mentionsMba || mbaFocus);
     if (mentionsMba) mbaFocus = true;
     const updated = useLegacy ? turn(state, input) : empty();
+    // The legacy MBA parser can see a city as a hint. A city cannot silently
+    // select a university now that exact entity resolution owns that decision.
+    if (!candidate && updated.program !== state.program) updated.program = state.program;
     const progressingGuide = useLegacy && !catalogCard && (
       (previousStage === 'program' && state.degree && updated.program) ||
       (state.program && (updated.exam !== state.exam || updated.certificate !== state.certificate))

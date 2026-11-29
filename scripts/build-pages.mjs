@@ -36,6 +36,7 @@ for (const [lang, w] of Object.entries(words)) {
   const add = text => { if (text.trim()) sentences.add(text.trim()); };
   if (lang === "en") add("What scholarships can I apply for?");
   if (lang === "te") add("తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి?");
+  if (lang === "hi") add("क्या आपका मतलब एन आई टी वरंगल है? सही नाम बोल दीजिए।");
   for (const phrase of catalogSpeech()) if (phrase.locale === lang) add(phrase.text);
   for (const key of ['start','program','degree','category','marks','exam','certificate','confirm','coverage',
     'getProv','reviewOptions','checkNotice','unknownDoc','notSelection','spokenPassGeneric','spokenBelowGeneric',

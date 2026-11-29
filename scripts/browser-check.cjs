@@ -84,15 +84,24 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     await page.waitForFunction(count => document.querySelectorAll('.bubble.user').length > count ||
       /didn’t catch|Could not load/.test(document.querySelector('#voice-status').textContent),
       previousTurns, {timeout: 110000});
+    assert.ok(await page.locator('.bubble.user').last().innerText());
+    await page.waitForFunction(() => performance.getEntriesByName('aloka-voice-response').length > 0);
+    const latency = await page.evaluate(() => performance.getEntriesByName('aloka-voice-response').at(-1).duration);
+    assert.ok(latency >= 1900 && latency < (lang === 'en' ? 65000 : 15000), 'Unexpected warmed speech turnaround: ' + latency);
+    console.log(lang + ' warmed voice playback after last detected speech: ' + latency.toFixed(0) + ' ms');
+    if (lang === 'hi') {
+      assert.match(await page.locator('.bubble.user').last().innerText(), /[\u0900-\u097f]/u);
+      if (await page.locator('#result').getAttribute('data-state') === 'clarification') {
+        assert.match(await page.locator('#result').innerText(), /NIT Warangal/);
+        await page.locator('#keyboard').click();
+        await page.locator('#answer').fill('हाँ');
+        await page.locator('#composer button').click();
+      }
+    }
     assert.equal(await page.locator('#result').getAttribute('data-state'), 'catalog',
       'Recognition/route failure: ' + await page.locator('#voice-status').innerText() + '\n' + await page.locator('#dialog').innerText());
     assert.match(await page.locator('#result h3').innerText(), expectedTitle);
     assert.match(await page.locator('#result a').first().getAttribute('href'), expectedLink);
-    assert.ok(await page.locator('.bubble.user').last().innerText());
-    await page.waitForFunction(() => performance.getEntriesByName('aloka-voice-response').length > 0);
-    const latency = await page.evaluate(() => performance.getEntriesByName('aloka-voice-response').at(-1).duration);
-    assert.ok(latency >= 1900 && latency < (lang === 'te' ? 15000 : 65000), 'Unexpected warmed speech turnaround: ' + latency);
-    console.log(lang + ' warmed voice playback after last detected speech: ' + latency.toFixed(0) + ' ms');
     if (lang === 'en') {
       await page.waitForFunction(() => document.querySelector('#voice-status').textContent.startsWith('Listening'), undefined, {timeout: 30000});
       await page.locator('#continuous').click();
@@ -212,7 +221,8 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
   }
   await checkAudioPath('en', 'What scholarships can I apply for?', /National Scholarship Portal/, /scholarships.gov.in/);
   await checkAudioPath('te', 'తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి?', /engineering colleges|official Indian education sources|verify recognition/i, /aishe.gov.in|tgeapcet.nic.in/);
-  console.log('PASS: English and Telugu audio injected through a browser mic, transcribed locally, and routed to official sources.');
+  await checkAudioPath('hi', 'क्या आपका मतलब एन आई टी वरंगल है? सही नाम बोल दीजिए।', /Warangal/i, /josaa.*nic.in/);
+  console.log('PASS: English, Telugu and Hindi audio injected through a browser mic, transcribed locally, and routed to official sources.');
 })().catch(error => {
   console.error(error);
   process.exitCode = 1;
