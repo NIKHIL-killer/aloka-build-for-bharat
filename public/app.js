@@ -10,38 +10,39 @@ const element = (tag, content, className) => {
 };
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let language = 'te';
+let language = '';
 let state = empty();
 let turns = [];
 let recording = null;
 let received = false;
 let speaking = null;
-let soundRequest = null;
 let speechGeneration = 0;
 let lastSpoken = '';
+let lastAudio = [];
+let audioParts = [];
 let clipboardCard = '';
 let assetManifest;
 
-const labels = () => words[language];
+const labels = () => words[language || "en"];
+const interfaceWords = words.en;
 
 function message(role, content) {
   const row = element('p', '', 'bubble ' + role);
-  row.append(element('span', role === 'user' ? labels().you : 'ALOKA', 'role'));
+  row.lang = language || 'en';
+  row.append(element('span', role === 'user' ? interfaceWords.you : 'ALOKA', 'role'));
   row.append(document.createTextNode(content));
   const dialog = $('#dialog');
   dialog.append(row);
   dialog.scrollTop = dialog.scrollHeight;
-  if (role !== 'user') lastSpoken = content;
+  if (role !== 'user') { lastSpoken = content; lastAudio = audioParts; }
 }
 
 function status(key) {
-  $('#voice-status').textContent = labels()[key];
+  $('#voice-status').textContent = interfaceWords[key];
 }
 
 function stopOutput() {
   speechGeneration += 1;
-  soundRequest?.abort();
-  soundRequest = null;
   window.speechSynthesis?.cancel();
   if (speaking) {
     speaking.audio.pause();
@@ -52,77 +53,50 @@ function stopOutput() {
 }
 
 async function speak(text) {
-  if (!text) return;
+  if (!text || !language) return;
   stopOutput();
   const generation = speechGeneration;
   const lang = language;
-  const dict = labels();
-  const synthesis = window.speechSynthesis;
-  const voice = synthesis?.getVoices().find(candidate => candidate.lang.toLowerCase().startsWith(lang));
-  const tryFallback = async () => {
-    if (generation !== speechGeneration) return;
-    try {
-      const request = new AbortController();
-      soundRequest = request;
-      if (document.documentElement.dataset.hosted === 'true') {
-        assetManifest ??= fetch('./speech/index.json').then(response => {
-          if (!response.ok) throw new Error('Speech assets unavailable');
-          return response.json();
-        }).catch(() => ({}));
-        const files = (await assetManifest)[lang] || {};
-        const fragments = files[text] ? [text] : text.split(/(?<=[.!?।])\s+/u).filter(part => files[part]);
-        if (!fragments.length) throw new Error('No matching audio');
-        for (const phrase of fragments) {
-          if (generation !== speechGeneration) return;
-          const audio = new Audio(new URL(files[phrase], document.baseURI));
-          speaking = { audio, resolve: null };
-          await new Promise((resolve, reject) => {
-            speaking.resolve = resolve;
-            audio.onended = resolve;
-            audio.onerror = reject;
-            audio.play().catch(reject);
-          });
-        }
-        if (generation === speechGeneration) speaking = null;
-        return;
-      }
-      const response = await fetch('/api/say', {
-        method: 'POST',
-        headers: {'content-type': 'application/json'},
-        body: JSON.stringify({ language: lang, text: text.slice(0, 600) }),
-        signal: request.signal,
-      });
-      if (!response.ok) throw new Error('No speech fallback');
-      const blob = await response.blob();
+  try {
+    assetManifest ??= fetch('./speech/index.json?v=neural1').then(response => {
+      if (!response.ok) throw new Error('Speech assets unavailable');
+      return response.json();
+    }).catch(() => ({}));
+    const files = (await assetManifest)[lang] || {};
+    const phrases = lastAudio.length
+      ? lastAudio.map(([primary, alternative]) => files[primary] || files[alternative]).filter(Boolean)
+      : [files[text]].filter(Boolean);
+    if (!phrases.length) throw new Error('No matching audio');
+    for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const url = URL.createObjectURL(blob);
-      const audio = new Audio(url);
-      speaking = { audio, url };
-      const clear = () => {
-        URL.revokeObjectURL(url);
-        if (speaking?.url === url) speaking = null;
-      };
-      audio.onended = clear;
-      audio.onerror = clear;
-      try { await audio.play(); } catch (error) { clear(); throw error; }
-    } catch {
-      if (generation === speechGeneration) status('noVoice');
+      const audio = new Audio(new URL(phrase + '?v=neural1', document.baseURI));
+      const player = { audio, resolve: null };
+      speaking = player;
+      await new Promise((resolve, reject) => {
+        player.resolve = resolve;
+        audio.onended = resolve;
+        audio.onerror = reject;
+        audio.play().catch(reject);
+      });
     }
-  };
-  if (voice && window.SpeechSynthesisUtterance) {
+    if (generation === speechGeneration) speaking = null;
+  } catch {
+    if (generation !== speechGeneration) return;
+    const synthesis = window.speechSynthesis;
+    const voice = lang !== 'te' && synthesis?.getVoices().find(candidate =>
+      candidate.lang.toLowerCase().startsWith(lang));
+    if (!voice || !window.SpeechSynthesisUtterance) return status('noVoice');
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.voice = voice;
-    utterance.lang = dict.locale;
-    utterance.rate = 0.92;
-    utterance.onerror = tryFallback;
+    utterance.lang = words[lang].locale;
+    utterance.rate = 0.96;
+    utterance.onerror = () => { if (generation === speechGeneration) status('noVoice'); };
     synthesis.speak(utterance);
-  } else {
-    await tryFallback();
   }
 }
 
 function renderFacts() {
-  const dict = labels();
+  const dict = interfaceWords;
   const values = [
     providers[state.program]?.name, state.year ? String(state.year) : '',
     dict.degreeLabels[state.degree], dict.categoryLabels[state.category],
@@ -147,7 +121,9 @@ function link(label, url) {
 }
 
 function renderResult() {
-  const dict = labels();
+  const dict = interfaceWords;
+  const spoken = labels();
+  audioParts = [];
   const target = $('#result');
   const button = $('#copy-card');
   const stage = next(state);
@@ -158,9 +134,11 @@ function renderResult() {
   if (stage !== 'done' && stage !== 'coverage') {
     target.append(element('p', dict.pending));
     if (stage === 'confirm') {
-      return dict.readBack(state.marks, state.exam === 'none' ? dict.noExam : state.exam) + dict.confirm;
+      const readBack = spoken.readBack(state.marks, state.exam === 'none' ? spoken.noExam : state.exam);
+      audioParts = [[readBack.trim()], [spoken.confirm]];
+      return readBack + spoken.confirm;
     }
-    return dict[stage];
+    return spoken[stage];
   }
   const decision = decide(state);
   const p = decision.provider || providers[state.program];
@@ -168,15 +146,17 @@ function renderResult() {
   if (decision.kind === 'unknown') {
     target.append(element('h3', dict.unknown), element('p', dict.coverage));
     if (p) target.append(link(dict.portal, p.requirements));
-    return dict.coverage;
+    return spoken.coverage;
   }
   const title = decision.kind === 'pass' ? dict.pass : decision.kind === 'exam' ? dict.examNeeded : dict.below;
   const reason = dict.reason(state.marks, decision.threshold);
-  let action = dict.checkNotice;
-  if (!decision.passed) action = dict.reviewOptions;
-  else if (!decision.examMatches) action = dict.getExam(p.exams);
-  else if (decision.certificateVerified && state.certificate === 'missing') action = dict.getProv;
-  else if (!decision.certificateVerified && state.certificate !== 'final') action = dict.unknownDoc;
+  let actionKey = 'checkNotice';
+  if (!decision.passed) actionKey = 'reviewOptions';
+  else if (!decision.examMatches) actionKey = 'getExam';
+  else if (decision.certificateVerified && state.certificate === 'missing') actionKey = 'getProv';
+  else if (!decision.certificateVerified && state.certificate !== 'final') actionKey = 'unknownDoc';
+  const action = actionKey === 'getExam' ? dict.getExam(p.exams) : dict[actionKey];
+  const spokenAction = actionKey === 'getExam' ? spoken.getExam(p.exams) : spoken[actionKey];
   let docs = dict.docs;
   if (!decision.certificateVerified) {
     docs = [dict.docs[0], dict.docs[1], dict.unknownDoc, dict.docs[3]];
@@ -191,8 +171,9 @@ function renderResult() {
   clipboardCard = ['Aloka · ' + p.name + ' · ' + cycle + ' (archive)', title, dict.nextStep + ': ' + action,
     ...docs.map(doc => '• ' + doc), dict.notSelection, p.requirements, p.verification].join('\n');
   button.hidden = false;
-  const verdict = decision.passed ? dict.spokenPass(state.marks, decision.threshold) : dict.spokenBelow(state.marks, decision.threshold);
-  return verdict + ' ' + action + ' ' + dict.notSelection;
+  const verdict = decision.passed ? spoken.spokenPass(state.marks, decision.threshold) : spoken.spokenBelow(state.marks, decision.threshold);
+  audioParts = [[verdict, decision.passed ? spoken.spokenPassGeneric : spoken.spokenBelowGeneric], [spokenAction], [spoken.notSelection]];
+  return verdict + ' ' + spokenAction + ' ' + spoken.notSelection;
 }
 
 const options = {
@@ -213,21 +194,17 @@ const options = {
   coverage: [['NIT Warangal 2026', 'NIT Warangal · 2026'], ['Osmania Day MBA 2026', 'Osmania · 2026']],
 };
 
-const localizedChoices = {
-  te: { General:'జనరల్','Prefer not to say':'చెప్పను',Final:'ఫైనల్', Provisional:'ప్రొవిజనల్','Not yet':'ఇంకా లేదు',Correct:'అవును' },
-  hi: { General:'जनरल','Prefer not to say':'नहीं बताना',Final:'अंतिम', Provisional:'प्रोविजनल','Not yet':'अभी नहीं',Correct:'हाँ' },
-};
-
 function renderChoices() {
   const choices = $('#choices');
   choices.replaceChildren();
+  if (!language) return;
   const stage = next(state);
   const items = stage === 'exam'
     ? [...(providers[state.program]?.exams || []).map(exam => [exam, exam]), ['not yet', 'Not yet']]
     : options[stage] || [];
   for (const [value, name] of items) {
     if (stage === 'confirm' && value !== 'correct' && state.marks === 69) continue;
-    const label = typeof name === 'number' ? labels().examples[name] : (localizedChoices[language]?.[name] || name);
+    const label = typeof name === 'number' ? interfaceWords.examples[name] : name;
     const button = element('button', label, 'chip');
     button.type = 'button';
     button.addEventListener('click', () => accept(value, label));
@@ -243,7 +220,7 @@ function sync() {
 }
 
 function accept(value, shown = value) {
-  if (!value.trim()) return;
+  if (!language || !value.trim()) return;
   cancelRecording();
   const text = shown.trim().slice(0, 280);
   turns.push(text);
@@ -252,13 +229,14 @@ function accept(value, shown = value) {
   const reply = sync();
   message('aloka', reply);
   $('#answer').value = '';
+  $('#type-mode').open = false;
   status(Recognition ? 'ready' : 'noMic');
   void speak(reply);
 }
 
 function activity(active) {
   $('#mic').setAttribute('aria-pressed', String(active));
-  $('#mic-label').textContent = labels()[active ? 'stop' : 'mic'];
+  $('#mic-label').textContent = interfaceWords[active ? 'stop' : 'mic'];
 }
 
 function cancelRecording() {
@@ -271,7 +249,11 @@ function cancelRecording() {
 }
 
 function startMic() {
-  if (!Recognition) return status('noMic');
+  if (!language) return status('chooseLanguage');
+  if (!Recognition) {
+    $('#type-mode').open = true;
+    return status('noMic');
+  }
   if (recording) {
     try { recording.stop(); } catch { cancelRecording(); }
     return;
@@ -293,6 +275,7 @@ function startMic() {
     const transcript = Array.from(event.results).map(result => result[0]?.transcript || '').join(' ').trim();
     if (!transcript) return;
     received = true;
+    $('#type-mode').open = true;
     $('#answer').value = transcript.slice(0, 280);
     if (event.results[event.results.length - 1]?.isFinal) status('review');
   };
@@ -319,38 +302,30 @@ function reset() {
   turns = [];
   $('#answer').value = '';
   $('#dialog').replaceChildren();
-  message('aloka', labels().start);
+  $('#type-mode').open = false;
   sync();
+  audioParts = [];
+  message('aloka', language ? labels().start : interfaceWords.chooseIntro);
   status(Recognition ? 'ready' : 'noMic');
 }
 
-function localize(initial = false) {
-  const dict = labels();
-  $('.conversation').lang = language;
-  $('.route').lang = language;
-  for (const node of document.querySelectorAll('[data-copy]')) node.textContent = dict[node.dataset.copy];
-  $('#answer').placeholder = dict.placeholder;
-  for (const button of document.querySelectorAll('[data-lang]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.lang === language));
-  }
-  activity(false);
-  if (initial || !turns.length) reset();
-  else {
-    const reply = sync();
-    message('aloka', reply);
-    status(Recognition ? 'ready' : 'noMic');
-  }
+function localize() {
+  for (const node of document.querySelectorAll('[data-copy]')) node.textContent = interfaceWords[node.dataset.copy];
+  $('#answer').placeholder = interfaceWords.placeholder;
+  $('#mic').disabled = !language;
+  $('#listen').disabled = !language;
+  $('#answer').disabled = !language;
+  $('#composer button').disabled = !language;
+  reset();
+  if (!language) status('chooseLanguage');
 }
 
-for (const button of document.querySelectorAll('[data-lang]')) {
-  button.addEventListener('click', () => {
-    if (language === button.dataset.lang) return;
-    cancelRecording();
-    stopOutput();
-    language = button.dataset.lang;
-    localize();
-  });
-}
+$('#voice-language').addEventListener('change', event => {
+  const nextLanguage = event.currentTarget.value;
+  if (nextLanguage && !Object.hasOwn(words, nextLanguage)) return;
+  language = nextLanguage;
+  localize();
+});
 $('#composer').addEventListener('submit', event => {
   event.preventDefault();
   accept($('#answer').value);
@@ -367,4 +342,4 @@ $('#copy-card').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(card); status('copied'); }
   catch { status('copyFail'); }
 });
-localize(true);
+localize();

@@ -21,11 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - uses: actions/configure-pages@v5
       - name: Build recording site and synthesize fallback audio
         run: |
-          sudo apt-get update
-          sudo apt-get install -y espeak-ng
+          python -m pip install onnxruntime numpy huggingface_hub==0.36.0
           node scripts/build-pages.mjs
       - uses: actions/upload-pages-artifact@v3
         with:

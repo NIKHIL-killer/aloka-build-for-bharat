@@ -6,13 +6,13 @@ Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural
 
 ## Record without Docker
 
-Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. The hosted app uses HTTPS and has prerecorded synthetic audio for the walkthrough if the browser has no matching voice. It never uses prerecorded student input. If browser recognition fails, dictate into the editable field using Wispr Flow.
+Open the [hosted Aloka app](https://nikhil-killer.github.io/aloka-build-for-bharat/) in Chrome, allow the microphone, and follow the Telugu script below. The hosted app uses HTTPS and plays original Aloka replies rendered with neural speech at build time. It never uses prerecorded student input. If browser recognition fails, dictate into the editable field using Wispr Flow.
 
 Submit the public **GitHub repository** in Scaler’s repository field. Use the hosted HTTPS link only in the optional live link field. Do not submit localhost as a public URL.
 
 ## Run from a fresh clone
 
-Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First build needs internet access to pull Node and install the offline speech package.
+Prerequisite: Docker Desktop or Docker Engine with the Compose plugin. First build needs internet access to pull Node and download the open neural voice models. The models and synthesis packages are discarded from the final image; it serves only the generated audio.
 
 ```sh
 docker compose up
@@ -20,11 +20,11 @@ docker compose up
 
 Open **http://localhost:8080** on the same computer. No `.env`, account, API key, or database is required. Docker publishes port 8080. If another app already uses it, set `ALOKA_PORT` to 8081 and open localhost:8081 instead. Use Chrome with the microphone allowed for browser speech recognition. A plain HTTP LAN address is not a microphone-capable substitute for localhost; if deploying elsewhere, use HTTPS. Stop with **Ctrl+C** or run `docker compose down`.
 
-For development without Docker, use Node.js 22+ and run `npm start`. For local output fallback install `espeak-ng` (included automatically with Docker). `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
+For development without Docker, use Node.js 22+ and run `npm start`. For spoken replies outside Docker, install `onnxruntime numpy huggingface_hub==0.36.0` into a Python virtual environment and run `node scripts/build-pages.mjs public assets` with that environment active. `npm test` runs the decision tests without dependencies. No configuration is required; `PORT` is optional outside Docker. `.env.example` documents both optional settings; there are no credentials.
 
 ## The 90-second recording route
 
-Choose **తెలుగు**. Tap **మాట్లాడండి**, allow the mic and speak one reply at a time. Inspect the recognized text and tap **పంపండి**. Do not read the example cards as if they were microphone input.
+Choose **Telugu** under **Speak and listen in**. The interface remains English. Tap **Tap to speak**, allow the mic and speak one reply at a time. Inspect the recognized text and tap **Send**. Do not read the example cards as if they were microphone input.
 
 1. **నేను బీటెక్ పూర్తి చేశాను. వరంగల్ ఎన్ ఐ టీ లో ఎంబీఏ చేయాలి.**
 2. **జనరల్.**
@@ -34,7 +34,7 @@ Choose **తెలుగు**. Tap **మాట్లాడండి**, allow the
 6. When the read-back asks for confirmation: **కాదు, అరవై తొమ్మిది శాతం.** (Correct it to 69%.)
 7. **అవును.** Aloka shows why 69% passes the archived 60% marks check, what to do about the missing certificate, and the official verification source.
 
-Open the document source on-screen and show the next-step card. If Chrome recognition cannot connect, click the input and dictate with **Wispr Flow** using its configured shortcut. That is live voice input through Wispr rather than Aloka's in-browser mic; identify it accurately on the recording. Text and example buttons are accessibility and troubleshooting fallbacks, not replacements for the voice demo. Use **వినండి** to replay the last response. Headphones help keep the mic from hearing the previous reply.
+Open the document source on-screen and show the next-step card. If Chrome recognition cannot connect, click the input and dictate with **Wispr Flow** using its configured shortcut. That is live voice input through Wispr rather than Aloka's in-browser mic; identify it accurately on the recording. Text and example buttons are accessibility and troubleshooting fallbacks, not replacements for the voice demo. Use **Play Aloka’s reply** to replay the last response. Headphones help keep the mic from hearing the previous reply.
 
 ## Verified scope, not a nationwide rules database
 
@@ -46,7 +46,11 @@ Open the document source on-screen and show the next-step card. If Chrome recogn
 
 1. A press-to-speak control uses the browser recognition API, then puts editable text in the composer. The user always submits the reviewed transcript.
 2. A multilingual parser collects programme, intake, degree, category, aggregate, exam and certificate status. Corrections invalidate the prior confirmation. The rules are structured and deterministic, not guessed by a language model.
-3. The response uses a matching browser speech voice when available, and otherwise the local eSpeak NG voice inside the container. The output is available in text in all cases. Chromium variants and networks differ in recognition support; Google Chrome with the mic enabled is the intended live-recording browser.
-4. The result card links the original documents and can be copied without carrying the conversation. There is no login, analytics, database, or conversation logging; reload or Clear Session removes in-page state. Browser recognition may send speech to the browser provider. The local audio fallback receives only Aloka’s reply text, not microphone audio.
+3. The response uses an original, pre-rendered neural voice in the chosen language. Exact spoken marks are pre-rendered for the supported demo values; other cases still get a truthful spoken eligibility summary and the exact result in the English card. The output is available in text in all cases. Chromium variants and networks differ in recognition support; Google Chrome with the mic enabled is the intended live-recording browser.
+4. The result card links the original documents and can be copied without carrying the conversation. There is no login, analytics, database, or conversation logging; reload or Clear Session removes in-page state. Browser recognition may send speech to the browser provider. The neural audio is synthesized during the build and contains no microphone input.
 
 The clean-clone workflow builds the container, checks the root route and verifies the Telugu audio response. It does not claim to test anyone’s microphone or spoken accent.
+
+## Voice credits
+
+Original Aloka copy is voiced using Sulabh Katiyar’s [Indic Tiny TTS Telugu](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-telugu), [Hindi](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-hindi), and [Indian English](https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english) models. See their model cards and component licences (including CC BY 4.0 acoustic models); Telugu voice data comes from [AI4Bharat Rasa](https://huggingface.co/datasets/ai4bharat/Rasa). For tone and code-switching, the script took cues from admissions conversations such as this [English–Telugu Telangana MBA reporting video](https://www.youtube.com/watch?v=AL38Q_h5qUE). No clip or speaker identity from it is used.

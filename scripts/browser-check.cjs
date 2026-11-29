@@ -34,6 +34,10 @@ const { chromium } = require('playwright-core');
       };
     });
     await page.goto('http://127.0.0.1:8080');
+    assert.equal(await page.locator('#mic').isDisabled(), true);
+    await page.locator('#voice-language').selectOption('te');
+    assert.equal(await page.locator('#mic').innerText(), 'Tap to speak');
+    assert.equal(await page.locator('#route-heading').innerText(), 'Your next-step card');
     for (const text of [
       'నేను బీటెక్ పూర్తి చేశాను. వరంగల్ ఎన్ ఐ టీ లో ఎంబీఏ చేయాలి.',
       'జనరల్', 'యాభై తొమ్మిది శాతం', 'క్యాట్ స్కోరు ఉంది',
@@ -51,9 +55,10 @@ const { chromium } = require('playwright-core');
     assert.equal(await page.locator('#result a').count(), 2);
     assert.match(await page.locator('#result a').last().getAttribute('href'), /admissions.nitw.ac.in/);
     assert.equal(await page.locator('#copy-card').isVisible(), true);
-    await page.getByRole('button', { name: 'EN', exact: true }).click();
     assert.match(await page.locator('#result').innerText(), /provisional pass certificate/i);
     if (process.env.ALOKA_SCREENSHOT) await page.screenshot({path: process.env.ALOKA_SCREENSHOT, fullPage: true});
+    await page.locator('#voice-language').selectOption('en');
+    assert.match(await page.locator('#dialog').innerText(), /Tell me which MBA/);
     await page.locator('#reset').click();
     assert.equal(await page.locator('#result').getAttribute('data-state'), null);
     assert.equal(await page.locator('#copy-card').isVisible(), false);

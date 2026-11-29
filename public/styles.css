@@ -83,3 +83,18 @@ footer span:last-child { letter-spacing: normal; font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 760px) { .workspace { grid-template-columns: 1fr; } .dialog { min-height: 85px; } }
 @media (max-width: 370px) { .mast-tag { display: none; } .speech-area { align-items: flex-start; flex-direction: column; } .languages button { padding: 4px; } }
+
+/* Voice-first layout. Typed controls stay available on demand. */
+.hero { padding-block: clamp(22px, 3.6vw, 44px) 21px; }
+h1 { font-size: clamp(41px, 6vw, 65px); }
+.lead { margin-block: 11px; }
+.language-switch { display: grid; font-size: 11px; font-weight: 730; gap: 4px; color: var(--muted); }
+.language-switch select { min-height: 42px; border: 1px solid var(--line); font: inherit; font-size: 14px; border-radius: 10px; padding: 6px 9px; background: white; color: var(--ink); }
+.speech-area { padding: 12px; }
+.mic { min-height: 58px; padding-inline: 14px; gap: 8px; }
+.mic svg { width: 24px; height: 24px; }
+.type-mode { margin-top: 9px; }
+.type-mode summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+.dialog { min-height: 78px; }
+.dialog .bubble.user { max-width: 92%; }
+@media (max-width: 395px) { .section-bar { flex-wrap: wrap; } }

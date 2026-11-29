@@ -19,12 +19,13 @@ jobs:
           docker compose up --build -d --wait
           curl --fail http://127.0.0.1:8080/healthz
           curl --fail http://127.0.0.1:8080/ | grep -F "Speak your question"
-      - name: Verify Telugu audio fallback
+      - name: Verify all three neural voices
         run: |
-          curl --fail -H 'Content-Type: application/json' \
-            --data '{"language":"te","text":"మీ తదుపరి అడుగు చూడండి."}' \
-            http://127.0.0.1:8080/api/say -o telugu.wav
-          python3 -c "import wave; w=wave.open('telugu.wav'); assert w.getnframes() > 5000"
+          curl --fail http://127.0.0.1:8080/speech/index.json -o speech.json
+          for language in te hi en; do
+            curl --fail "http://127.0.0.1:8080/speech/$language-1.wav" -o "$language.wav"
+          done
+          python3 -c "import wave; [None if wave.open(lang+'.wav').getnframes()>5000 else exit(1) for lang in ('te','hi','en')]"
       - name: Verify the browser flow with Telugu transcript fixtures
         run: |
           npm install --prefix "$RUNNER_TEMP/aloka-ui" --no-audit --no-fund playwright-core@1.62.1
