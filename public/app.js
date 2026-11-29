@@ -80,7 +80,7 @@ async function speak(text, keepConversation = false) {
   const lang = language;
   status('thinking');
   try {
-    assetManifest ??= fetch('./speech/index.json?v=offline1').then(response => {
+    assetManifest ??= fetch('./speech/index.json?v=flow2').then(response => {
       if (!response.ok) throw new Error('Speech assets unavailable');
       return response.json();
     }).catch(() => ({}));
@@ -91,7 +91,7 @@ async function speak(text, keepConversation = false) {
     if (!phrases.length) throw new Error('No matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=offline1', document.baseURI));
+      const audio = new Audio(new URL(phrase + '?v=flow2', document.baseURI));
       audio.playbackRate = slower ? 0.83 : 1;
       audio.onplaying = () => {
         if (generation !== speechGeneration) return;
@@ -362,8 +362,8 @@ function accept(value, shown = value, fromMic = false) {
     (previousStage === 'program' && state.degree && updated.program) ||
     (state.program && (updated.exam !== state.exam || updated.certificate !== state.certificate))
   );
-  admissions = progressingGuide ? null : admissionsTurn(admissions, input);
-  catalogCard = progressingGuide || admissions ? null : extractDocuments(lookupEducation(input, catalogCard?.documentBase || catalogCard), input);
+  admissions = admissionsTurn(admissions, input);
+  catalogCard = admissions || progressingGuide ? null : extractDocuments(lookupEducation(input, catalogCard?.documentBase || catalogCard), input);
   if (admissions) state = empty();
   else if (!catalogCard) state = updated;
   document.body.classList.add('session-active');
@@ -436,8 +436,14 @@ function startMic(automatic = false) {
       if (recording !== session) return;
       if (!raw) raw = await transcribeLocal(audio, lang);
       const transcript = raw.replace(/\s+/g, ' ').trim().slice(0, 280);
-      const corrected = lang === 'te' && /ఎన్ఐటీ|వరంగల్|ఉస్మానియా/u.test(transcript)
-        ? transcript.replace(/ఎంబీ(?=\s+(?:చేయాల|చదవాల|అడ్మిషన్))/gu, 'ఎంబీఏ') : transcript;
+      let corrected = transcript;
+      if (lang === 'te') {
+        corrected = corrected.replace(/ఎం\s*బ[ిీ]\s*ఏ/gu, 'ఎంబీఏ')
+          .replace(/ఎం\s*స[ిీ]\s*ఏ/gu, 'ఎంసీఏ');
+        if (/ఎన్ఐటీ|వరంగల్|ఉస్మానియా/u.test(corrected)) {
+          corrected = corrected.replace(/ఎంబ[ిీ](?=\s+(?:చేయాల|చదవాల|అడ్మిషన్))/gu, 'ఎంబీఏ');
+        }
+      }
       if (recording !== session) return;
       recording = null;
       if (!transcript || /^\s*[[(].*[)\]]\s*$/u.test(transcript)) {
