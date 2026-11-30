@@ -8,6 +8,8 @@ const assets = new Map([
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/guide.js', ['guide.js', 'text/javascript; charset=utf-8']],
+  ['/student-intake.js', ['student-intake.js', 'text/javascript; charset=utf-8']],
+  ['/vad-worker.js', ['vad-worker.js', 'text/javascript; charset=utf-8']],
   ['/local-mic.js', ['local-mic.js', 'text/javascript; charset=utf-8']],
   ['/voice-endpoint.js', ['voice-endpoint.js', 'text/javascript; charset=utf-8']],
   ['/pcm-capture.js', ['pcm-capture.js', 'text/javascript; charset=utf-8']],
@@ -43,7 +45,7 @@ const server = createServer(async (req, res) => {
     }
     const sound = /^\/speech\/(?:en|te|hi)-\d{1,3}\.wav$/.test(path);
     const speechAsset = /^\/recognition\/(?:(?:transformers\.min\.js|ort-wasm-simd-threaded\.jsep\.(?:mjs|wasm))|models\/onnx-community\/whisper-base\/(?:[a-z_]+\.json|onnx\/(?:encoder_model|decoder_model_merged)_quantized\.onnx))$/.test(path);
-    const indicAsset = /^\/recognition\/(?:ort\.bundle\.min\.mjs|indic-(?:te|hi)\/(?:model\.int8\.onnx\.[012]|vocab\.txt))$/.test(path);
+    const indicAsset = /^\/recognition\/(?:ort\.bundle\.min\.mjs|silero-vad-v6\.2\.1\.onnx|silero-license\.txt|indic-(?:te|hi)\/(?:model\.int8\.onnx\.[012]|vocab\.txt))$/.test(path);
     const types = { js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8',
       txt: 'text/plain; charset=utf-8', json: 'application/json', onnx: 'application/octet-stream', wasm: 'application/wasm' };
     const asset = assets.get(path) || (sound ? [path.slice(1), 'audio/wav']

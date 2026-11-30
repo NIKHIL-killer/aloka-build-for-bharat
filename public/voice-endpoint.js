@@ -25,11 +25,13 @@ export function voiceEndpoint(sampleRate, hooks, options = endpointDefaults) {
     }
     return result;
   }
-  function feed(chunk) {
+  function feed(chunk, speechProbability = null) {
     if (closed || !chunk.length) return;
     elapsed += chunk.length;
     const rms = Math.sqrt(chunk.reduce((acc, value) => acc + value * value, 0) / chunk.length);
-    const voiced = rms > Math.max(0.009, Math.min(0.035, noise * 2.6));
+    const voiced = Number.isFinite(speechProbability)
+      ? speechProbability >= ((!size && voiceRun) || (size && milliseconds(size - voicedEnd) < 180) ? 0.36 : 0.54)
+      : rms > Math.max(0.007, Math.min(0.032, noise * 2.45));
     if (!size && !voiced) noise = Math.min(0.015, 0.95 * noise + 0.05 * rms);
     if (!size) {
       lookback.push(chunk);

@@ -32,7 +32,17 @@ export async function buildRecognition(publicDir) {
   try {
     const tarball = join(temporary, 'runtime.tgz');
     const pkg = 'https://registry.npmjs.org/@huggingface';
+    const sileroSource = 'https://raw.githubusercontent.com/snakers4/silero-vad/7e30209a3e901f9842f81b225f3e93d8199902b1/';
     await Promise.all([
+      ...[
+        ['src/silero_vad/data/silero_vad.onnx', 'silero-vad-v6.2.1.onnx', '1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3'],
+        ['LICENSE', 'silero-license.txt', '2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b'],
+      ].map(async ([source,file,checksum]) => {
+        const destination = join(dir,file);
+        await download(sileroSource + source,destination);
+        if (createHash('sha256').update(readFileSync(destination)).digest('hex') !== checksum)
+          throw new Error('Silero dependency checksum mismatch: ' + file);
+      }),
       (async () => {
         await download(pkg + '/transformers/-/transformers-' + runtime + '.tgz', tarball);
         const digest = createHash('sha512').update(readFileSync(tarball)).digest('base64');

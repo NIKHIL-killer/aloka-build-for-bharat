@@ -1,10 +1,11 @@
 import { collegeSpokenName, unverifiedCollegeSpeech, verifiedMbaCard } from './college-spoken-names.js?v=voice3';
 import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from './college-voice.js?v=voice5';
 import { extractDocuments } from './exam-documents.js?v=flow1';
-import { admissionsTurn, admissionsCard } from './admissions.js?v=flow1';
+import { admissionsTurn, admissionsCard } from './admissions.js?v=adaptive1';
 import { lookupEducation } from './catalog.js?v=flow1';
-import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=voice4';
+import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=adaptive1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
+import { freshQuestion, intakeReply, mbaMentioned, studentTurn } from './student-intake.js';
 import { words } from './words.js?v=flow1';
 
 const $ = selector => document.querySelector(selector);
@@ -35,6 +36,8 @@ let admissions = null;
 let activeCollege = null;
 let pendingCollege = null;
 let mbaFocus = false;
+let profile = {};
+let intakeKey = 'start';
 let continuous = false;
 let autoSession = false;
 let followupTimer = null;
@@ -85,18 +88,18 @@ async function speak(text, keepConversation = false) {
   const lang = language;
   status('thinking');
   try {
-    assetManifest ??= fetch('./speech/index.json?v=voice3').then(response => {
+    assetManifest ??= fetch('./speech/index.json?v=adaptive1').then(response => {
       if (!response.ok) throw new Error('Speech assets unavailable');
       return response.json();
     }).catch(() => ({}));
     const files = (await assetManifest)[lang] || {};
     const phrases = lastAudio.length
-      ? lastAudio.map(([primary, alternative]) => files[primary] || files[alternative]).filter(Boolean)
-      : [files[text]].filter(Boolean);
-    if (!phrases.length) throw new Error('No matching audio');
+      ? lastAudio.map(([primary, alternative]) => files[primary] || files[alternative])
+      : [files[text]];
+    if (phrases.some(phrase => !phrase)) throw new Error('No complete matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=voice3', document.baseURI));
+      const audio = new Audio(new URL(phrase + '?v=adaptive1', document.baseURI));
       audio.playbackRate = slower ? 0.83 : 1;
       audio.onplaying = () => {
         if (generation !== speechGeneration) return;
@@ -123,8 +126,10 @@ async function speak(text, keepConversation = false) {
   } catch {
     if (generation !== speechGeneration) return;
     const synthesis = window.speechSynthesis;
-    const voice = synthesis?.getVoices().find(candidate =>
-      candidate.lang.toLowerCase().startsWith(lang));
+    const voices = (synthesis?.getVoices() || []).filter(candidate => candidate.localService);
+    const region = words[lang].locale.toLowerCase();
+    const voice = voices.find(candidate => candidate.lang.toLowerCase() === region) ||
+      voices.find(candidate => candidate.lang.toLowerCase().split('-')[0] === lang);
     if (!voice || !window.SpeechSynthesisUtterance) {
       status('noVoice');
       if (keepConversation) queueMic(generation);
@@ -134,14 +139,19 @@ async function speak(text, keepConversation = false) {
     utterance.voice = voice;
     utterance.lang = words[lang].locale;
     utterance.rate = slower ? 0.82 : 0.96;
-    utterance.onstart = () => status('speaking');
+    utterance.onstart = () => { if (generation === speechGeneration) status('speaking'); };
     utterance.onend = () => {
       if (generation === speechGeneration) {
         status(readyStatus());
         if (keepConversation) queueMic(generation);
       }
     };
-    utterance.onerror = () => { if (generation === speechGeneration) status('noVoice'); };
+    utterance.onerror = () => {
+      if (generation === speechGeneration) {
+        status('noVoice');
+        if (keepConversation) queueMic(generation);
+      }
+    };
     synthesis.speak(utterance);
   }
 }
@@ -151,7 +161,7 @@ function renderFacts() {
     $('#facts').replaceChildren();
     return;
   }
-  if (activeCollege && catalogCard) {
+  if (activeCollege && catalogCard?.type === 'college') {
     const box = element('div', '', 'fact');
     box.append(element('span', 'College or campus'), element('strong', activeCollege.title));
     $('#facts').replaceChildren(box);
@@ -170,6 +180,17 @@ function renderFacts() {
     for (const [label, value] of summary.filter(([, value]) => value)) {
       const box = element('div', '', 'fact');
       box.append(element('span', label), element('strong', String(value)));
+      facts.append(box);
+    }
+    return;
+  }
+  if (!state.program) {
+    const facts = $('#facts');
+    facts.replaceChildren();
+    const stage = {class12:'Class 12', degree:'Bachelor’s', diploma:'Diploma'}[profile.stage];
+    if (stage) {
+      const box = element('div', '', 'fact');
+      box.append(element('span', 'Study stage'), element('strong', stage));
       facts.append(box);
     }
     return;
@@ -290,7 +311,7 @@ function renderResult() {
       audioParts = [[readBack.trim()], [spoken.confirm]];
       return readBack + spoken.confirm;
     }
-    return spoken[stage];
+    return stage === 'program' ? intakeReply(intakeKey, language) : spoken[stage];
   }
   const decision = decide(state);
   const p = decision.provider || providers[state.program];
@@ -329,21 +350,19 @@ function renderResult() {
 }
 
 const options = {
-  program: [
-    ['I finished B.Tech and want the 2026 NIT Warangal MBA.', 0],
-    ['I finished B.Tech and want the 2026 Osmania Day MBA.', 1],
-  ],
+  program: [['I am in Class 12', 'Class 12'], ['I finished my diploma', 'Diploma'],
+    ['I completed my bachelor’s degree', 'Bachelor’s degree']],
   degree: [['B.Tech', 'B.Tech']],
   category: [['general', 'General'], ['bc', 'BC'], ['sc', 'SC / ST'], ['prefer not', 'Prefer not to say']],
-  marks: [['59%', '59%'], ['69%', '69%']],
+  marks: [],
   exam: [],
   certificate: [
     ['I have the final degree certificate', 'Final'],
     ['I have a provisional pass certificate', 'Provisional'],
     ['My degree certificate has not arrived', 'Not yet'],
   ],
-  confirm: [['correct', 'Correct'], ['69 percent', '69%']],
-  coverage: [['NIT Warangal 2026', 'NIT Warangal · 2026'], ['Osmania Day MBA 2026', 'Osmania · 2026']],
+  confirm: [['correct', 'Correct']],
+  coverage: [],
 };
 
 function renderChoices() {
@@ -352,12 +371,16 @@ function renderChoices() {
   if (!language) return;
   const stage = next(state);
   if (catalogCard || admissions || pendingCollege) return;
-  const items = stage === 'exam'
+  const intakeOptions = {
+    class12: [['PCM','PCM / MPC'], ['PCB','PCB / BiPC'], ['Commerce','Commerce'], ['Humanities','Humanities']],
+    science: [['I want to study engineering','Engineering'], ['I want to study medicine','Health sciences']],
+    degree: [['How do I apply for MBA?','MBA'], ['How do I apply for MCA?','MCA']],
+  };
+  const items = stage === 'program' ? (intakeOptions[intakeKey] || options.program) : stage === 'exam'
     ? [...(providers[state.program]?.exams || []).map(exam => [exam, exam]), ['not yet', 'Not yet']]
     : options[stage] || [];
   for (const [value, name] of items) {
-    if (stage === 'confirm' && value !== 'correct' && state.marks === 69) continue;
-    const label = typeof name === 'number' ? interfaceWords.examples[name] : name;
+    const label = name;
     const button = element('button', label, 'chip');
     button.type = 'button';
     button.addEventListener('click', () => accept(value, label));
@@ -379,6 +402,32 @@ function accept(value, shown = value, fromMic = false) {
   turns.push(text);
   let input = value.trim().slice(0, 280);
   let collegeResolution;
+  const student = studentTurn(profile, input);
+  if (student.routed) input = student.routed;
+  const independentCard = lookupEducation(input);
+  const currentTarget = resolveCollegeVoice(input, {previous: activeCollege, fromVoice: fromMic});
+  const explicitGuide = !currentTarget ? admissionsTurn(null, input) : null;
+  const freshTrack = student.relevant && !currentTarget && [
+    'class12','diploma','degree','commerce','humanities','science','engineering','medical','undergraduate',
+  ].includes(student.key) && (!independentCard || (independentCard.type === 'directory' && !/^region-/.test(independentCard.id)));
+  const answeringBoardYear = admissions?.domain === 'jee' && student.profile.stage === 'class12' &&
+    /20[0-9०-९౦-౯]{2}/u.test(input);
+  const answeringMbaDegree = Boolean(state.program) && student.key === 'degree';
+  const exitsGuide = !currentTarget && (
+    (independentCard && ['exam','scheme'].includes(independentCard.type) && independentCard.id !== catalogCard?.id) ||
+    (explicitGuide && (pendingCollege || explicitGuide.domain !== admissions?.domain)) ||
+    (freshQuestion(input) && !mbaMentioned(input) && !answeringBoardYear) ||
+    (freshTrack && !answeringBoardYear && !answeringMbaDegree)
+  );
+  const sameGuide = (admissions?.domain === 'mca' && independentCard?.id === 'nimcet' ||
+      admissions?.domain === 'jee' && /^jee-/.test(independentCard?.id || '')) && !pendingCollege;
+  if (student.changed || exitsGuide && !sameGuide) {
+    state = empty(); catalogCard = null; admissions = null;
+    pendingCollege = null; activeCollege = null; mbaFocus = false;
+    if (!mbaMentioned(input)) delete student.profile.mba;
+  }
+  profile = student.profile;
+  intakeKey = student.key;
   const confirmation = pendingCollege && collegeVoiceChoice(input, pendingCollege.result);
   if (confirmation?.action === 'accept') {
     collegeResolution = {kind: 'exact', candidates: [confirmation.candidate]};
@@ -387,13 +436,16 @@ function accept(value, shown = value, fromMic = false) {
   } else if (confirmation?.action === 'reject') {
     pendingCollege.result = {kind: 'unsupported', candidates: [], reason: 'rejected'};
   } else {
-    const namedCollege = resolveCollegeVoice(input, {previous: activeCollege, fromVoice: fromMic});
+    const namedCollege = currentTarget;
     const independent = pendingCollege && !namedCollege ? lookupEducation(input) : null;
     if (namedCollege && namedCollege.kind !== 'exact') {
       pendingCollege = {result: namedCollege, input};
     } else if (namedCollege?.kind === 'exact') {
       collegeResolution = namedCollege;
-      if (pendingCollege) input = pendingCollege.input + ' ' + (namedCollege.candidates[0].guideMention || namedCollege.candidates[0].mention);
+      if (pendingCollege && !mbaMentioned(input) && !admissionsTurn(null, input) &&
+          input.split(/\s+/u).length <= 5) {
+        input = pendingCollege.input + ' ' + (namedCollege.candidates[0].guideMention || namedCollege.candidates[0].mention);
+      }
       pendingCollege = null;
     } else if (independent && ['exam','scheme'].includes(independent.type)) {
       pendingCollege = null;
@@ -418,11 +470,17 @@ function accept(value, shown = value, fromMic = false) {
         input += ' ' + (candidate.guideMention || candidate.mention);
       }
     }
-    const mentionsMba = /\bm\s*b\s*a\b|ఎంబీఏ|एमबीए|एम बी ए/u.test(input.toLowerCase());
+    const mentionsMba = mbaMentioned(input);
     const legacyInstitute = !candidate || ['josaa-228','ou-engineering'].includes(candidate.id);
-    const useLegacy = legacyInstitute && (!candidate || mentionsMba || mbaFocus);
+    const useLegacy = legacyInstitute && (mentionsMba || mbaFocus || Boolean(state.program));
+    if (!candidate && mentionsMba && !mbaFocus && !state.program) {
+      catalogCard = null; activeCollege = null; admissions = null;
+    }
     if (mentionsMba) mbaFocus = true;
+    if (!candidate && mentionsMba && !state.program) intakeKey = 'mba';
     const updated = useLegacy ? turn(state, input) : empty();
+    // Keep the degree stated while selecting an MBA campus, without inferring a campus.
+    if (useLegacy && !candidate && profile.stage === 'degree' && !updated.degree) updated.degree = 'bachelor';
     // The legacy MBA parser can see a city as a hint. A city cannot silently
     // select a university now that exact entity resolution owns that decision.
     if (!candidate && updated.program !== state.program) updated.program = state.program;
@@ -439,7 +497,7 @@ function accept(value, shown = value, fromMic = false) {
     );
     if ((admissions || progressingGuide) && !unsupportedCourse) catalogCard = null;
     else {
-      let card = lookupEducation(input, catalogCard?.documentBase || catalogCard);
+      let card = lookupEducation(input, student.relevant && !candidate ? null : (catalogCard?.documentBase || catalogCard));
       if (candidate && card?.id !== (candidate.catalogId || candidate.id) &&
           (!useLegacy || !mentionsMba && !mbaFocus || unsupportedCourse)) card = lookupEducation(candidate.mention);
       if (candidate?.scope && card) {
@@ -463,6 +521,7 @@ function accept(value, shown = value, fromMic = false) {
           nextStep:'Ask this campus’s admissions office about the exact programme and intake.',
           links, reply:unverifiedCollegeSpeech};
       }
+      if (freshTrack && card?.type === 'directory' && !/^region-/.test(card.id)) card = null;
       catalogCard = extractDocuments(card, input);
       if (!candidate && catalogCard && (catalogCard.type === 'exam' || catalogCard.type === 'scheme')) {
         activeCollege = null;
@@ -523,7 +582,8 @@ function startMic(automatic = false) {
   if (!automatic) autoSession = continuous;
   const lang = language;
   const session = { mic: null, started: false, preview: null, previewVersion: null, ended: false };
-  const context = {name: pendingCollege ? undefined : activeCollege?.guideMention, domain: admissions?.domain};
+  // No previous college bias on a new utterance. Exact names are checked against the local registry after transcription.
+  const context = {};
   const early = (audio, version) => {
     if (recording !== session || session.ended || !loadedLanguages.has(lang)) return;
     // Do not queue speculative work if a previous pause in this question already occupies the engine.
@@ -560,8 +620,9 @@ function startMic(automatic = false) {
       }
       // Review marks, scores and corrections rather than silently acting on a misheard number.
       const collegeCorrection = resolveCollegeVoice(corrected, {previous: activeCollege, fromVoice: true});
-      if (!pendingCollege && !collegeCorrection && !admissions && (['marks', 'exam', 'confirm'].includes(next(state)) ||
-          (state.program && /[0-9%०-९౦-౯]/u.test(transcript)))) {
+      if (!pendingCollege && !collegeCorrection && !admissions && state.program &&
+          !freshQuestion(corrected) && !studentTurn(profile, corrected).relevant && !lookupEducation(corrected) &&
+          (['marks', 'exam', 'confirm'].includes(next(state)) || /[0-9%०-९౦-౯]/u.test(transcript))) {
         $('#type-mode').open = true;
         $('#answer').value = corrected;
         status('review');
@@ -604,13 +665,14 @@ function reset() {
   activeCollege = null;
   pendingCollege = null;
   mbaFocus = false;
+  profile = {}; intakeKey = 'start';
   document.body.classList.remove('session-active');
   $('#answer').value = '';
   $('#dialog').replaceChildren();
   $('#type-mode').open = false;
   sync();
   audioParts = [];
-  message('aloka', language ? labels().start : interfaceWords.chooseIntro);
+  message('aloka', language ? intakeReply('start', language) : interfaceWords.chooseIntro);
   status(readyStatus());
 }
 
@@ -647,7 +709,7 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     for (const control of ['#mic', '#listen', '#answer', '#composer button', '#slow', '#keyboard', '#continuous']) {
       $(control).disabled = false;
     }
-    const reply = turns.length ? sync() : example ? labels()['example_' + example] : labels().start;
+    const reply = turns.length ? sync() : example ? labels()['example_' + example] : intakeReply('start', language);
     if (!turns.length) audioParts = [];
     message('aloka', reply);
     void speak(reply);

@@ -85,6 +85,8 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
       /didn’t catch|Could not load/.test(document.querySelector('#voice-status').textContent),
       previousTurns, {timeout: 110000});
     assert.ok(await page.locator('.bubble.user').last().innerText());
+    assert.ok(await page.evaluate(() => performance.getEntriesByName('aloka-silero-frame').length),
+      'The real Silero browser worker must classify audio before routing');
     await page.waitForFunction(() => performance.getEntriesByName('aloka-voice-response').length > 0);
     const latency = await page.evaluate(() => performance.getEntriesByName('aloka-voice-response').at(-1).duration);
     assert.ok(latency >= 1900 && latency < (lang === 'en' ? 65000 : 15000), 'Unexpected warmed speech turnaround: ' + latency);
@@ -214,6 +216,30 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     await answer('VIT Chennai');
     assert.match(await page.locator('#result h3').innerText(), /VIT.*Chennai/i);
     assert.match(await page.locator('#result a').first().getAttribute('href'), /chennai.vit.ac.in/);
+    // A new student must never inherit the previous student's name, score or
+    // topic. Also confirm exact answers are kept when a user is in a guide.
+    await answer('Next student: I am in Class 12');
+    assert.match(await page.locator('#facts').innerText(), /Class 12/);
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /subjects/i);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /Warangal|Osmania|VIT/i);
+    await answer('PCM');
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /science/i);
+    await answer('I want to study engineering');
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /state or entrance/i);
+    await answer('Telangana');
+    assert.match(await page.locator('#result h3').innerText(), /TG EAPCET/);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /Warangal|Osmania|VIT/i);
+    await answer('I want to do an MBA');
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /college or entrance/i);
+    assert.doesNotMatch(await page.locator('.bubble.aloka').last().innerText(), /Warangal|Osmania/i);
+    await answer('Tell me about quantum gravity');
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /verified answer/i);
+    assert.equal(await page.locator('#result a').count(), 0);
+    await answer('MBA at ID warrant');
+    assert.equal(await page.locator('#result').getAttribute('data-state'), 'clarification');
+    await answer('MCA');
+    assert.equal(await page.locator('#result').getAttribute('data-topic'), 'mca');
+    assert.doesNotMatch(await page.locator('#result').innerText(), /Warangal|Osmania/i);
     assert.deepEqual(errors, []);
     console.log('PASS: Telugu transcript fixture, marks correction, official result links, language switch, clear session and 360px layout.');
   } finally {

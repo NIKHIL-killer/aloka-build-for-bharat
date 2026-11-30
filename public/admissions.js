@@ -159,13 +159,7 @@ export function admissionsTurn(previous, raw) {
     state.purpose = focus;
   }
   setAcademics(state,text,asked);
-  // Transliterate only supported named target; arbitrary college names are
-  // never represented as matches from another course.
-  if (domain === 'mca') {
-    if (/warangal|వరంగల్|वारंगल/u.test(text)) state.target = 'NIT Warangal';
-    else if (/osmania|ఉస్మానియా|उस्मानिया/u.test(text)) state.target = 'Osmania University';
-    else if (/nit\s+(?:trichy|tiruchirappalli)|ఎన్\s*ఐ\s*టీ ట్రిచీ|एनआईटी त्रिची/u.test(text)) state.target = 'NIT Tiruchirappalli';
-  } else if (possible?.id?.startsWith('josaa-')) state.target = possible.title;
+  // A campus target is set only by the separate exact-name resolver.
   return state;
 }
 

@@ -1,4 +1,4 @@
-import { voiceEndpoint } from './voice-endpoint.js?v=flow1';
+import { voiceEndpoint } from './voice-endpoint.js?v=adaptive1';
 
 let worker;
 let sequence = 0;
@@ -35,7 +35,37 @@ function request(op, data = {}, transfer = []) {
   });
 }
 
+let detector;
+let detectorSequence = 0;
+let detectorReady = false;
+let detectorHandler = null;
+function dropDetector() {
+  detector?.terminate();
+  detector = null;
+  detectorReady = false;
+  const notify = detectorHandler;
+  detectorHandler = null;
+  notify?.({op:'error'});
+}
+function startDetector() {
+  if (detector || !window.Worker) return;
+  try {
+    const instance = new Worker(new URL('./vad-worker.js?v=adaptive1', import.meta.url), {type:'module'});
+    detector = instance;
+    instance.onmessage = ({data}) => {
+      if (detector !== instance) return;
+      if (data.op === 'ready') detectorReady = true;
+      else if (data.op === 'error') dropDetector();
+      else detectorHandler?.(data);
+    };
+    instance.onerror = () => { if (detector === instance) dropDetector(); };
+    instance.postMessage({op:'load'});
+    setTimeout(() => { if (detector === instance && !detectorReady) dropDetector(); }, 10000);
+  } catch { dropDetector(); }
+}
+
 export async function warmSpeech(language) {
+  startDetector();
   return request('warm', { language });
 }
 
@@ -57,7 +87,7 @@ function openRecorder(onResult, onError) {
       await audioContext.resume().catch(() => {});
       if (closed) return false;
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
       if (closed) { stopTracks(stream); return false; }
       recorder = new MediaRecorder(stream);
@@ -124,9 +154,33 @@ function openRecorder(onResult, onError) {
 }
 
 export function openMic(onResult, onError, onPreview) {
-  let context, stream, capture, fallback, endpoint, source;
+  let context, stream, capture, fallback, endpoint, source, vad;
+  const pendingFrames = new Map();
+  let frameWatch;
   let closed = false;
+  function disableVad() {
+    if (!vad) return;
+    if (detectorHandler === onProbability) detectorHandler = null;
+    vad = null;
+    clearTimeout(frameWatch);
+    const saved = [...pendingFrames.values()];
+    pendingFrames.clear();
+    for (const chunk of saved) endpoint?.feed(chunk);
+  }
+  function onProbability(data) {
+    if (data.op === 'error') return disableVad();
+    const chunk = pendingFrames.get(data.id);
+    if (!chunk) return;
+    pendingFrames.delete(data.id);
+    if (!pendingFrames.size) clearTimeout(frameWatch);
+    if (!performance.getEntriesByName('aloka-silero-frame').length) performance.mark('aloka-silero-frame');
+    endpoint.feed(chunk, data.probability);
+  }
   async function dispose() {
+    if (detectorHandler === onProbability) detectorHandler = null;
+    vad = null;
+    clearTimeout(frameWatch);
+    pendingFrames.clear();
     if (capture) { capture.port.onmessage = null; capture.disconnect(); }
     source?.disconnect();
     stopTracks(stream);
@@ -143,7 +197,7 @@ export function openMic(onResult, onError, onPreview) {
       // Load capture before requesting mic permission, so failed worklet setup never opens the mic.
       try {
         await Promise.all([context.resume(), context.audioWorklet.addModule(
-          new URL('./pcm-capture.js?v=flow1', import.meta.url))]);
+          new URL('./pcm-capture.js?v=adaptive1', import.meta.url))]);
       } catch (error) {
         await dispose();
         if (closed) return false;
@@ -155,7 +209,7 @@ export function openMic(onResult, onError, onPreview) {
       }
       if (closed) return false;
       stream = await navigator.mediaDevices.getUserMedia({
-        audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true},
+        audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true},
       });
       if (closed) { stopTracks(stream); return false; }
       capture = new AudioWorkletNode(context, 'aloka-pcm', {numberOfInputs: 1, numberOfOutputs: 1});
@@ -168,7 +222,21 @@ export function openMic(onResult, onError, onPreview) {
           onResult(audio, version, gapMs);
         },
       });
-      capture.port.onmessage = ({data}) => endpoint.feed(data);
+      if (context.sampleRate === 16000 && detectorReady && detector && !detectorHandler) {
+        vad = detector;
+        detectorHandler = onProbability;
+        vad.postMessage({op:'reset'});
+        performance.mark('aloka-silero-active');
+      }
+      capture.port.onmessage = ({data}) => {
+        if (!vad) return endpoint.feed(data);
+        const id = ++detectorSequence;
+        if (!pendingFrames.size) frameWatch = setTimeout(disableVad, 550);
+        pendingFrames.set(id, data);
+        try { vad.postMessage({op:'frame', id, audio:data}); }
+        catch { disableVad(); }
+        if (pendingFrames.size > 16) disableVad();
+      };
       capture.onprocessorerror = event => { if (!closed) { cancel(); onError(event.error); } };
       source.connect(capture);
       // The worklet writes no output. Nothing from the microphone goes to the speakers.
@@ -188,12 +256,18 @@ export function openMic(onResult, onError, onPreview) {
   }
   function stop() {
     if (fallback) fallback.stop();
-    else endpoint?.end();
+    else { disableVad(); endpoint?.end(); }
   }
   return {start, stop, cancel};
 }
 
 export async function transcribeLocal(audio, language, context = {}) {
-  if (audio.length < 5500 || !audio.some(sample => Math.abs(sample) > 0.006)) return '';
+  if (audio.length < 4500) return '';
+  let peak = 0;
+  for (const sample of audio) peak = Math.max(peak, Math.abs(sample));
+  if (peak < 0.0015) return '';
+  // Lift quiet, already detected speech modestly; never amplify by more than 4×.
+  const gain = Math.min(4, 0.24 / peak);
+  if (gain > 1) audio = audio.map(sample => sample * gain);
   return request('transcribe', { audio, language, context }, [audio.buffer]);
 }

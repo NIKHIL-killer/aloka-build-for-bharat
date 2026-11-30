@@ -44,3 +44,21 @@ test('single noise transients and cancelled recordings do not become a question'
   endpoint.cancel(); send(4800, 0.08); endpoint.end();
   assert.equal(events.length, 0);
 });
+
+test('neural speech can retain a quiet question and reject louder non-speech', () => {
+  const rate = 16000;
+  const feed = (detector, amplitude, probability, count) => {
+    for (let i = 0; i < count; i++) detector.feed(new Float32Array(512).fill(amplitude), probability);
+  };
+  const results = [];
+  const detector = voiceEndpoint(rate,{end: audio => results.push(audio)});
+  feed(detector,0.055,0.08,15); // noise is much louder than speech
+  feed(detector,0.003,0.83,25); // quiet but high neural probability
+  feed(detector,0.04,0.04,64); // noisy pause still ends the turn
+  assert.equal(results.length,1);
+  assert.ok(results[0].some(x => x > 0.002 && x < 0.004));
+  const pureNoise = voiceEndpoint(rate,{end: audio => results.push(audio)});
+  feed(pureNoise,0.12,0.08,60);
+  pureNoise.end();
+  assert.equal(results[1].length,0);
+});

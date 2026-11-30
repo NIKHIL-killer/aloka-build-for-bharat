@@ -6,6 +6,7 @@ import { collegeNameSpeech, unverifiedCollegeSpeech, collegeProgramSpeech } from
 import { collegeVoiceSpeech } from '../public/college-voice.js';
 import { admissionsSpeech } from '../public/admissions.js';
 import { examDocumentSpeech } from '../public/exam-documents.js';
+import { studentSpeech } from "../public/student-intake.js";
 import { buildRecognition } from "./build-recognition.mjs";
 
 const output = process.argv[2] || '.pages';
@@ -49,7 +50,7 @@ for (const [lang, w] of Object.entries(words)) {
       add(marks >= threshold ? w.spokenPass(marks, threshold) : w.spokenBelow(marks, threshold));
     }
   }
-  for (const phrase of [...admissionsSpeech(), ...examDocumentSpeech(), ...collegeVoiceSpeech(), ...collegeNameSpeech(), ...collegeProgramSpeech()]) if (phrase.locale === lang) add(phrase.text);
+  for (const phrase of [...studentSpeech(), ...admissionsSpeech(), ...examDocumentSpeech(), ...collegeVoiceSpeech(), ...collegeNameSpeech(), ...collegeProgramSpeech()]) if (phrase.locale === lang) add(phrase.text);
   add(unverifiedCollegeSpeech[lang]);
   generated[lang] = {};
   const items = [...sentences].map((text, index) => {

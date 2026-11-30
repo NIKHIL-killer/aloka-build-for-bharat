@@ -1,7 +1,7 @@
 class AlokaPCM extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.frame = new Float32Array(Math.round(sampleRate * 0.08));
+    this.frame = new Float32Array(Math.round(sampleRate * 0.032));
     this.offset = 0;
   }
   process(inputs) {
@@ -11,7 +11,7 @@ class AlokaPCM extends AudioWorkletProcessor {
       this.frame[this.offset++] = value;
       if (this.offset === this.frame.length) {
         this.port.postMessage(this.frame, [this.frame.buffer]);
-        this.frame = new Float32Array(Math.round(sampleRate * 0.08));
+        this.frame = new Float32Array(Math.round(sampleRate * 0.032));
         this.offset = 0;
       }
     }
