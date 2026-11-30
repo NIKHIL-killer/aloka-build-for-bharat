@@ -6,7 +6,7 @@ import { lookupEducation } from './catalog.js?v=flow1';
 import { micAvailable, openMic, transcribeLocal, warmSpeech, compactVoice, releaseCompactSpeech } from './local-mic.js?v=mobile1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
 import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive4';
-import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=mobile1';
+import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=mobile2';
 import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=rules1';
 import { collegeCutoffTurn, collegeCutoffCard } from './college-cutoffs.js?v=rules1';
 import { examReadback } from './exam-readback.js?v=rules1';

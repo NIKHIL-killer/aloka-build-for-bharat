@@ -31,7 +31,7 @@ jobs:
       # re-synthesizing unchanged audio while the demo is being recorded.
       - name: Download unchanged assets from the previous public build
         id: previous
-        if: github.event.before == '9052ff21e81d6353c5ff5279ffab4b6d0d61f331'
+        if: github.event.before == '9052ff21e81d6353c5ff5279ffab4b6d0d61f331' || github.event.before == '78a5372923bdce2766987b90ce533dfac4c7f915'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:

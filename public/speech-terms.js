@@ -29,12 +29,13 @@ export function normalizeSpeechTerms(raw, language) {
     // The smaller multilingual decoder may return common admissions terms
     // in Roman Telugu. A distorted acronym stays generic until the state is
     // explicit or selected; no year, threshold or student data is inferred.
-    if (/\b(?:qualif\w*|coun[sc]el\w*|council\s+in|certificat\w*|marklu)\b/iu.test(text)) {
-      text=text.replace(/\btg\s*m[sz](?:et)?\b/giu, 'EAPCET')
-        .replace(/\bm[sz](?:et)?(?=\s+(?:coun[sc]el\w*|council\s+in))/giu,'EAPCET')
-        .replace(/\b(?:qualify|qualifying)(?=\s+mark(?:s|lu)\b)/giu,'qualifying')
-        .replace(/\bmarklu\b/giu,'marks')
-        .replace(/\bcouncil\s+in(?=\s+ki\b)/giu,'counselling')
+    if (/\b(?:qualif\w*|coun[sc]el\w*|council(?:\s+in|ing)|certificat\w*|marklu)\b/iu.test(text)) {
+      text=text.replace(/\b(?:tg\s*m[sz](?:et)?|tgm\s+set)\b/giu, 'EAPCET')
+        .replace(/\bm[sz](?:et)?(?=\s+(?:coun[sc]el\w*|council(?:\s+in|ing)))/giu,'EAPCET')
+        .replace(/\b(?:qualify|qualifying)\s+(?:mark(?:s|lu|le)|margulu)\b/giu,'qualifying marks')
+        .replace(/\bmark(?:lu|le)\b/giu,'marks')
+        .replace(/\bcouncil(?:\s+in|ing)(?=\s+ki\b)/giu,'counselling')
+        .replace(/\btelengana(?=\s+EAPCET\b)/giu,'Telangana')
         .replace(/\b(?:e-)?certificat(?:lu|elu|es?)\b/giu,'documents');
     }
     return text

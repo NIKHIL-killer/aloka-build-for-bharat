@@ -46,5 +46,8 @@ test('near English exam name asks for confirmation instead of replacing words', 
 test('normalizes conservative Roman Telugu from the smaller mobile decoder',()=>{
   assert.equal(normalizeSpeechTerms('tgms qualify marklu','te'),'EAPCET qualifying marks');
   assert.equal(normalizeSpeechTerms('Telangana MZ Council in ki e-certificatlu kavali','te'),'Telangana EAPCET counselling ki documents kavali');
+  assert.equal(normalizeSpeechTerms('tgms qualify margulu en da?','te'),'EAPCET qualifying marks en da?');
+  assert.equal(normalizeSpeechTerms('TGM set Qualify Markle','te'),'EAPCET qualifying marks');
+  assert.equal(normalizeSpeechTerms('Telengana MZ Counciling ki e-certificatlu kavali','te'),'Telangana EAPCET counselling ki documents kavali');
   assert.equal(normalizeSpeechTerms('can I talk to MZ','te'),'can I talk to MZ');
 });
