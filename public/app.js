@@ -2,12 +2,12 @@ import { collegeSpokenName, unverifiedCollegeSpeech, verifiedMbaCard } from './c
 import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from './college-voice.js?v=rulevoice1';
 import { extractDocuments } from './exam-documents.js?v=flow1';
 import { admissionsTurn, admissionsCard } from './admissions.js?v=adaptive1';
-import { lookupEducation } from './catalog.js?v=flow1';
+import { lookupEducation } from './catalog.js?v=answers1';
 import { micAvailable, openMic, transcribeLocal, warmSpeech, compactVoice, releaseCompactSpeech } from './local-mic.js?v=mobile1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
 import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive4';
 import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=mobile2';
-import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=rules1';
+import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=answers1';
 import { collegeCutoffTurn, collegeCutoffCard } from './college-cutoffs.js?v=rules1';
 import { examReadback } from './exam-readback.js?v=rules1';
 import { words } from './words.js?v=mobile1';
@@ -101,7 +101,7 @@ function queueMic(generation) {
 }
 
 function speechAssets() {
-  assetManifest ??= fetch('./speech/index.json?v=rules1').then(response => {
+  assetManifest ??= fetch('./speech/index.json?v=answers1').then(response => {
     if (!response.ok) throw new Error('Speech assets unavailable');
     return response.json();
   }).catch(() => ({}));
@@ -314,9 +314,14 @@ function renderResult() {
       }
       target.append(controls);
     }
-    const sources = element('div', '', 'sources');
-    for (const item of catalogCard.links) sources.append(link(item.label, item.url));
-    target.append(sources);
+    if (catalogCard.links.length) {
+      const details = element('details', '', 'source-details');
+      details.append(element('summary', 'Sources (optional)'));
+      const sources = element('div', '', 'sources');
+      for (const item of catalogCard.links) sources.append(link(item.label, item.url));
+      details.append(sources);
+      target.append(details);
+    }
     clipboardCard = [catalogCard.title, catalogCard.summary, dict.nextStep + ': ' + catalogCard.nextStep, ...(catalogCard.checklist || []),
       ...catalogCard.links.map(item => item.label + ': ' + item.url)].join('\n');
     button.hidden = false;

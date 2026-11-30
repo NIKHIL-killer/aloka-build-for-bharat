@@ -87,3 +87,24 @@ test('application, counselling, seats and unknown documents stay scoped', () => 
   const speech=eligibilitySpeech();
   for (const language of ['en','te','hi']) assert.ok(speech.filter(s=>s.locale===language).length>=30);
 });
+
+test('actual Telugu screenshot transcript returns TG application documents and spoken particulars', () => {
+  const shot='నేను తెలంగాణ ఎబ్సెట్ ఎగ్జామ్ పద్దం అనుకుంటున్నాను నాకు కావాల్సిన డాక్యుమెంట్స్ ఏంటో చెప్పవా';
+  const s=turn(null,shot,{fromVoice:true});
+  assert.equal(s.exam,'tg');
+  assert.equal(s.docStage,'application');
+  const card=eligibilityCard(s);
+  assert.match(card.reply.te,/ఇంటర్ హాల్ టికెట్/);
+  assert.match(card.summary,/Intermediate hall ticket/);
+  assert.match(eligibilityCard(turn(s,'పరీక్ష రోజు ఏం తీసుకెళ్లాలి?')).reply.te,/బాల్‌పాయింట్/);
+  assert.match(eligibilityCard(turn(s,'counselling')).reply.te,/ఆధార్/);
+  assert.match(eligibilityCard(sequence('జేఈఈ మెయిన్ డాక్యుమెంట్స్ ఏవి?')).reply.te,/లైవ్ ఫోటో/);
+  assert.match(eligibilityCard(sequence('JEE Main documents')).summary,/Class 10 marksheet/);
+  assert.match(eligibilityCard(sequence('TG EAPCET exam day documents')).checklist.join(' '),/left thumb impression/);
+  assert.equal(turn(null,'తెలంగాణ పాలీసెట్ డాక్యుమెంట్స్ కావాలి'),null);
+});
+
+test('clarifying the exam preserves the requested document stage and year', () => {
+  assert.equal(sequence('EAMCET counselling documents','Telangana').docStage,'counselling');
+  assert.equal(sequence('EAMCET 2029 exam day documents','Telangana').mode,'unavailable');
+});

@@ -6,6 +6,7 @@ const josaa = link('JoSAA · official business rules', 'https://josaa.nic.in/inf
 const ranks = link('JoSAA · opening and closing ranks', 'https://josaa.nic.in/opening-and-closing-ranks/');
 const tg = link('TGCHE · 2026 MPC counselling notice', 'https://tgeapcetd.nic.in/files/TGEAPCET2026DETNOTIFICATION.PDF');
 const tgExam = link('JNTUH / TGCHE · official 2026 Engineering booklet', 'https://eapcet.tgche.ac.in/TGEAPCET/Doc2026/05%20I%20Booklet%20-%20E%20-%202026.pdf');
+const tgFaq = link('JNTUH / TGCHE · 2026 application FAQ, questions 6–10', 'https://eapcet.tgche.ac.in/TGEAPCET/Doc2026/FAQ%27s%20for%20Online%20Application%20TG%20EAPCET%20-%202026.pdf#page=3');
 const tgBook = link('JNTUH / TGCHE · 2026 Engineering booklet, §§II, IX and XI (archived copy)', 'https://docs.aglasem.com/view/8152b1f6-1a08-11f1-9297-0a5e36bc6706');
 const apEcet = link('APSCHE · AP ECET 2026 booklet, §§2–5', 'https://cets.apsche.ap.gov.in/ecet/PDF/APECET2026_InstructionBooklet_V2.pdf');
 const ap = link('APSCHE · 2026 Engineering booklet, §§2–4, 9–10', 'https://cets.apsche.ap.gov.in/EAPCET/PDF/APEAPCET2026_Instruction_Booklet_Engineering_V4.pdf');
@@ -22,14 +23,18 @@ const neet = link('NTA · NEET UG 2026 bulletin', 'https://nta.gov.in/cms/upload
 const gate = link('IIT Madras · GATE 2027 official site', 'https://gate2027.iitm.ac.in/');
 export const examRules = Object.freeze({
   tg: {
-    name: 'TG EAPCET · regular first-year engineering', year: 2026, stage: 'MPC counselling', sources: [tg,tgExam,tgBook],
+    name: 'TG EAPCET · regular first-year engineering', year: 2026, stage: 'MPC counselling', sources: [tg,tgExam,tgFaq,tgBook],
     fields: ['score','tgStudy','national','stateCat','group','age16','local'],
     overview: 'The 2026 counselling notice requires a qualifying TG EAPCET result, at least 45% (OC) or 40% (other categories under the notice) in the relevant Intermediate group subjects, age 16 by 31 December 2026, and the applicable local/non-local route. A rank alone does not establish admission.',
     categories: 'OC is the Open Competition column. BC-A, BC-B, BC-C, BC-D and BC-E are state categories. Use the precise SC group where the official notice or table requires it. ST, EWS and special quotas have their own verification rules; do not apply the BC threshold to EWS without the applicable official instruction.',
     qualification: 'In 2026 the engineering booklet set the test floor at 25% of normalized marks (40 of 160), with no minimum for verified SC/ST under the stated reserved-seat condition. TG ranks used normalized test performance, not AP’s board-mark weighting. The board percentage required for regular counselling and the college closing rank are separate.',
     applicationOverview: 'For the standard 2026 Intermediate PCM engineering entry route, check the recognized Class XII subject group, the 45%/40% group marks rule, nationality or eligible PIO/OCI, age 16 by 31 December and the notified state local/unreserved route. Appearing students may have conditions to fulfil by admission.',
     applicationFields: ['apStudy','national','local','age16','stateCat','group'],
-    documents: {application: ['Qualifying examination hall-ticket and study details', 'Photo and signature in the formats required by the form when not prefilled', 'Applicable local status, category, income and special quota details'], exam:['Hall ticket', 'Printed application form and applicable community proof as instructed in the booklet'], counselling: ['TG EAPCET rank card and hall ticket', 'SSC and Intermediate/equivalent marks memos and Transfer Certificate', 'Study certificates from Class VI through Intermediate', 'Applicable residence, community, income/EWS and special-category certificates', 'Originals and two sets of photocopies as instructed']},
+    documents: {
+      application: ['Latest Intermediate second-year / Class XII hall-ticket number and SSC/equivalent hall-ticket details', 'Date of birth, active mobile number and email', 'Study and residence/local-status details asked for in the form', 'Applicable community details (SC/ST certificate application number when required), income bracket, EWS or special quota details', 'Photo and signature if requested or not prefilled', 'Save the application and payment/reference details; most proof is produced at counselling'],
+      exam: ['TG EAPCET hall ticket', 'Government photo ID (Aadhaar preferred) and blue or black ballpoint pen', 'Printed filled application with a pasted photograph and left thumb impression; add a community certificate copy if claiming SC/ST'],
+      counselling: ['TG EAPCET rank card and hall ticket', 'Aadhaar, SSC marks memo and Intermediate memo-cum-pass certificate', 'Transfer Certificate and study certificates from Class VI through Intermediate', 'Applicable community, residence/local-status, income, EWS and special-category certificates', 'Originals and two sets of photocopies; separately listed special-category proofs may require three sets'],
+    },
   },
   ap: {
     name: 'AP EAPCET · regular first-year engineering', year: 2026, stage: 'exam appearance', sources: [ap],
@@ -51,7 +56,7 @@ export const examRules = Object.freeze({
     fields: ['pass'],
     overview: 'To sit JEE Main 2027 there is no NTA age limit: a recognized Class XII/equivalent pass in 2025 or 2026, or an appearance in 2027, is required. Institute/course conditions are separate; board marks are not a 75% registration gate.',
     categories: 'For central reservation use a valid Central List OBC-NCL claim, not just a state BC-A/B/C/D/E label. General/Open is not a caste; EWS and PwD/PwBD are distinct eligibility or documentation classifications.',
-    documents: {application: ['Live photograph and a recent scanned passport-style photo', 'Scanned signature and Class X/equivalent certificate or marksheet', 'Applicable UDID/disability or writing limitation documentation', 'Non-Indian passport for foreign nationals including OCI, if applicable', 'Check category and Aadhaar instructions in the current NTA advisory'], exam: ['Printed admit card and self-declaration', 'Two additional matching passport photos', 'An authorized original photo ID and applicable disability documents']},
+    documents: {application: ['Live photograph and a recent passport-style JPG/JPEG photo (10–200 kB)', 'Signature JPG/JPEG (10–100 kB) and Class X/equivalent marksheet or certificate PDF (50–300 kB)', 'Applicable UDID/disability or writing limitation documentation', 'Non-Indian passport for foreign nationals including OCI, if applicable', 'Check category and Aadhaar instructions in the current NTA advisory'], exam: ['Printed admit card and self-declaration', 'Two additional matching passport photos', 'An authorized original photo ID and applicable disability documents']},
     qualification: 'JEE Main has no one universal college cutoff. NTA separately publishes the Paper 1 category-wise percentile threshold for JEE Advanced; JoSAA publishes opening and closing ranks by institute, branch, quota, seat type, gender pool and round.',
     admissions: 'For NIT+ admission the separate Class XII aggregate/top-20-percentile route applies as specified in JoSAA rules. Use the exact five-subject calculation, required subjects, category and cycle; clearing an exam eligibility check does not establish a college seat.',
   },

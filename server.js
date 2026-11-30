@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 
 const assets = new Map([
   ['/exam-readback.js', ['exam-readback.js', 'text/javascript; charset=utf-8']],
+  ['/exam-answers.js', ['exam-answers.js', 'text/javascript; charset=utf-8']],
   ['/eligibility.js', ['eligibility.js', 'text/javascript; charset=utf-8']],
   ['/official-exams.js', ['official-exams.js', 'text/javascript; charset=utf-8']],
   ['/college-cutoffs.js', ['college-cutoffs.js', 'text/javascript; charset=utf-8']],

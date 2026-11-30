@@ -1,4 +1,5 @@
-import {examRules, officialCutoffTables, officialReferences as refs} from './official-exams.js?v=rules1';
+import {directReply, directAnswerSpeech} from './exam-answers.js?v=answers1';
+import {examRules, officialCutoffTables, officialReferences as refs} from './official-exams.js?v=answers1';
 
 const spoken = (en,hi,te) => ({en,hi,te});
 const phrases = {
@@ -119,7 +120,7 @@ const phrases = {
 };
 export const eligibilityConfirmSpeech = phrases.confirm;
 export const examConfirmSpeech = phrases.confirmExam;
-export const eligibilitySpeech = () => Object.values(phrases).flatMap(p => Object.entries(p).map(([locale,text])=>({locale,text})));
+export const eligibilitySpeech = () => [...Object.values(phrases).flatMap(p => Object.entries(p).map(([locale,text])=>({locale,text}))), ...directAnswerSpeech()];
 
 const definitions = {
   pass: 'First Class XII/equivalent pass year, or appearing year. Enter “passed 2026” or “appearing 2027”.',
@@ -148,7 +149,7 @@ const definitions = {
 };
 
 const aliases = {
-  tg: /\b(?:tg|ts|telangana)\s*(?:e[ -]?a[ -]?p[ -]?c[ -]?e[ -]?t|e?am?cet|mset|emset)\b|తెలంగాణ\s*(?:ఎంసెట్|ఈఏపీసెట్)|(?:ట[ీి]\s*జ[ీి]|టీ\s*ఎస్)\s*(?:ఎంసెట్|ఈ\s*ఏ\s*పీ\s*సెట్)|(?:टी\s*जी|टी\s*एस|तेलंगाना)\s*(?:एम\s*सेट|ई\s*ए\s*पी\s*सी\s*ई\s*टी)/iu,
+  tg: /\b(?:tg|ts|telangana)\s*(?:e[ -]?a[ -]?p[ -]?c[ -]?e[ -]?t|e?am?cet|mset|emset)\b|తెలంగాణ(?:ా|లో)?\s*(?:ఎంసెట్|ఎం\s*సెట్|ఈ\s*ఏ\s*పీ\s*(?:సెట్|సీఈటీ)|ఎబ్\s*సెట్|ఎబ్సెట్|ఎజ్\s*సెట్|ఎజ్జెట్)|(?:ట[ీి]\s*జ[ీి]|టీ\s*ఎస్)\s*(?:ఎంసెట్|ఈ\s*ఏ\s*పీ\s*సెట్)|(?:टी\s*जी|टी\s*एस|तेलंगाना)\s*(?:एम\s*सेट|ई\s*ए\s*पी\s*सी\s*ई\s*टी)/iu,
   apecet: /\b(?:ap|andhra(?: pradesh)?)\s+(?:ecet|e cet|e c e t)\b|ఏ\s*పీ\s*ఈసెట్|ए\s*पी\s*ई\s*सी\s*ई\s*टी/iu,
   ap: /\b(?:ap|andhra(?: pradesh)?)\s*(?:e[ -]?a[ -]?p[ -]?c[ -]?e[ -]?t|e?am?cet|mset|emset)\b|(?:ఏ\s*పీ|ఆంధ్రప్రదేశ్|ఆంధ్ర ప్రదేశ్)\s*(?:ఎంసెట్|ఈ\s*ఏ\s*పీ\s*సెట్)|(?:ए\s*पी|आंध्र प्रदेश)\s*(?:एम\s*सेट|ई\s*ए\s*पी\s*सी\s*ई\s*टी)/iu,
   advanced: /\b(?:jee|j\s+e\s+e)\s*adv(?:anced)?\b|जे\s*ई\s*ई\s*(?:एडवांस|अडवांस)|జే\s*ఈ\s*ఈ\s*(?:అడ్వాన్స్|అడ్వాన్స్డ్)/iu,
@@ -164,7 +165,7 @@ const genericEapcet = /\b(?:eapcet|eamcet|emcet|eamset|mset|emset)\b|ఎంస�
 export const qualifyingIntent = /qualify with|normalized (?:exam )?(?:marks?|score)|qualif(?:ying|y)\s+(?:mark|score|percent)|passing marks|minimum qualifying|క్వాలిఫైయింగ్|क्वालिफ़?ाइंग/iu;
 const thresholds = /qualif(?:y|ied) with|\bnormalized (?:mark|score)|cut.?off|qualif(?:ying|y)\s+(?:mark|score|percent)|passing marks|minimum (?:mark|score|percent)|threshold|కటాఫ్|క్వాలిఫైయింగ్|కనీస మార్కు|कट[ -]?ऑ[फफ़]|क्वालिफ़?ाइंग|न्यूनतम अंक/iu;
 const personal = /am i eligible|my eligibility|eligibility for me|check (?:my|if i)|can i (?:apply|appear|sit|write|take|register|give)|do i qualify|eligible (?:for|to)|నా అర్హత|నేను.*(?:రాయగల|రాయొచ్చ|అర్హ|అప్లై)|क्या\s+मैं.*(?:योग्य|पात्र|दे|अर्जी|अप्लाई)|मेरी पात्रता/iu;
-const docs = /document|upload|checklist|proof|काग[ज़ज]|दस्तावेज|प्रमाणपत्र|पత్రా|సర్టిఫికెట్|అప్‌లోడ్/iu;
+const docs = /document|upload|checklist|proof|काग[ज़ज]|दस्तावेज|प्रमाणपत्र|పత్రా|సర్టిఫికెట్|డాక్యు\s*మెంట్|డాకుమెంట్|హాల్\s*టికెట్|అప్‌లోడ్|తీసుకెళ్ల/iu;
 const catIntent = /categor(?:y|ies)|reservation|caste|bc[ -]?[a-e]\b|o\s*b\s*c(?:[- ]ncl)?|आरक्षण|कैटेगरी|रिज़?र्वेशन|రిజర్వేషన్|కేటగిరీ|కులం/iu;
 const admission = /college|counsell?ing|university|univ\b|admission|josaa|closing rank|కౌన్సెలింగ్|కాలేజీ|అడ్మిషన్|कॉलेज|काउंसलिंग|दाख़?िला|एडमिशन/iu;
 const collegeRank = /(?:colleges?|branches?|seats?|కాలేజీ|సీటు|कॉलेज|सीट).*?(?:rank|marks|score|cut.?off|ర్యాంకు|మార్కు|रैंक|अंक|कट.?ऑफ)|(?:rank|marks|score|cut.?off|ర్యాంకు|మార్కు|रैंक|अंक|कट.?ऑफ).*?(?:colleges?|branches?|seats?|కాలేజీ|సీటు|कॉलेज|सीट)/iu;
@@ -288,6 +289,10 @@ export function eligibilityTurn(prior, raw, {fromVoice=false, college=false}={})
   const isPersonal=personal.test(t);
   const document=docs.test(t) || /how (?:do|can) i (?:apply|register)|application process|आवेदन कैसे|ఎలా దరఖాస్తు/iu.test(t);
   const wantsCutoff=thresholds.test(t);
+  const docStage = /counsell|verification|reporting|కౌన్సెల్|కౌన్సిల|వెరిఫికేషన్|काउंसल|सत्यापन/iu.test(t)?'counselling':
+    /exam day|admit card|bring|carry|hall ticket|పరీక్ష రోజ|ఎగ్జామ్ రోజ|తీసుకెళ్ల|परीक्षा के दिन|ले जा/iu.test(t)?'exam':
+    /application|apply|upload|register|exam registration|want to (?:write|sit|take)|planning to (?:write|sit|take)|ఆప్లై|అప్లై|అప్లికేషన్|దరఖాస్తు|రాయాల|రాద్దాం|పద్దం|రాయడం|आवेदन|फ़ॉर्म/iu.test(t)?'application':null;
+  const wantsPattern=/exam pattern|paper pattern|negative mark|how many questions|పరీక్ష విధానం|పేపర్ ప్యాటర్న్|పేపర్ విధానం|ఎన్ని ప్రశ్నలు|మైనస్ మార్కులు|నెగెటివ్ మార్కింగ్|परीक्षा पैटर्न|पेपर पैटर्न|कितने सवाल|नेगेटिव मार्किंग/iu.test(t);
   const isCategory=catIntent.test(t);
   const admits=admission.test(t);
   const appears = /exam appearance|(?:can i|eligible to) (?:sit|write|take|appear|register)|exam application|పరీక్ష.*రాయ|परीक्षा.*दे/iu.test(t);
@@ -305,10 +310,16 @@ export function eligibilityTurn(prior, raw, {fromVoice=false, college=false}={})
     }
     if(confirmNo.test(t)) return {...prior,pending:null};
   }
-  if(prior?.mode==='chooseExam' && exam && ['tg','ap'].includes(exam)) return start(exam,prior.intent,years);
+  function confirmEapcet(chosen) {
+    const savedYear=years || prior.requestedYear;
+    const result=start(chosen, prior.intent, savedYear);
+    if(result.mode==='docs') result.docStage=docStage || prior.docStage || null;
+    return result;
+  }
+  if(prior?.mode==='chooseExam' && exam && ['tg','ap'].includes(exam)) return confirmEapcet(exam);
   if(prior?.mode==='chooseExam' && !exam) {
     const fallback=/telangana|तेलंगाना|తెలంగాణ/iu.test(t)?'tg':/andhra|आंध्र|ఆంధ్ర/iu.test(t)?'ap':null;
-    if(fallback) return start(fallback,prior.intent,years);
+    if(fallback) return confirmEapcet(fallback);
   }
   if(prior?.mode==='year' && (!exam || exam===prior.exam) && years) return start(prior.exam,'check',years,prior.route);
   if(prior?.mode==='check' && (!exam || exam===prior.exam) && !document && !wantsCutoff && !isPersonal && (!isCategory || prior.field.endsWith('Cat'))) {
@@ -324,8 +335,8 @@ export function eligibilityTurn(prior, raw, {fromVoice=false, college=false}={})
     return {mode:'taxonomy',cat:codes};
   }
   const id=exam || prior?.exam;
-  if (!exam && genericEapcet.test(t) && !['tg','ap'].includes(prior?.exam)) return {mode:'chooseExam',intent: wantsCheck?'check':document?'docs':wantsCutoff?'cutoff':isCategory?'category':'overview'};
-  if (!id || !exam && !wantsCheck && !document && !wantsCutoff && !isCategory && !admits &&
+  if (!exam && genericEapcet.test(t) && !['tg','ap'].includes(prior?.exam)) return {mode:'chooseExam',intent: document?'docs':wantsPattern?'pattern':wantsCheck?'check':wantsCutoff?'cutoff':isCategory?'category':'overview',docStage,requestedYear:years};
+  if (!id || !exam && !wantsCheck && !document && !wantsPattern && !wantsCutoff && !isCategory && !admits &&
       !/^(?:application|exam day|counselling|qualification|college ranks|category rules|exam appearance)$/iu.test(t)) return null;
   const source=examRules[id];
   const stateToCentral=['main','advanced','cuet','upsc'].includes(id) &&
@@ -338,11 +349,10 @@ export function eligibilityTurn(prior, raw, {fromVoice=false, college=false}={})
   }
   if (/^category rules$/iu.test(t) || isCategory && !wantsCheck && !document && !wantsCutoff && !admits)
     return start(id,'category',years);
-  if(document || /^(?:application|exam day|counselling)$/iu.test(t)&&prior?.mode==='docs') {
-    const stage = /counsell|verification|reporting|काउंसल|सत्यापन|కౌన్సెలింగ్/iu.test(t)?'counselling':/exam day|admit card|परीक्षा के दिन|పరీక్ష రోజు/iu.test(t)?'exam':
-      /application|apply|upload|register|आवेदन|फ़ॉर्म|दस्तावेज़ अपलोड|దరఖాస్తు/iu.test(t)?'application':null;
-    return {...start(id,'docs',years),docStage:stage};
+  if(document || docStage&&prior?.mode==='docs') {
+    return {...start(id,'docs',years),docStage};
   }
+  if(wantsPattern && directReply(id,'pattern')) return start(id,'pattern',years);
   if(wantsCutoff || /^(?:qualification|college ranks)$/iu.test(t)) {
     const historic=officialCutoffTables[id];
     const cc=category(t);
@@ -394,7 +404,7 @@ export function eligibilityCard(s) {
   const source=examRules[s.exam];
   const title=source ? source.name+' · '+s.year+(s.exam==='tg'&&s.route==='sit'?' · Exam appearance':'') : 'Choose an exam';
   const card={id:'official-'+(s.exam||'pick'),type:'official',title,summary:'',nextStep:'',checklist:[],links:[...(source?.sources||[])],choices:[]};
-  let speech='info';
+  let speech='info', direct=null;
   const action=(label,input)=>card.choices.push(choice(label,input));
   if(s.mode==='taxonomy') {
     card.title='Reservation categories · state and central';
@@ -435,13 +445,18 @@ export function eligibilityCard(s) {
     card.links=[h.source,...(s.exam==='main'?[refs.ranks]:[])]; card.checklistTitle='Published values';
     card.checklist=Object.entries(h.rows).filter(([key])=>!s.cat || s.cat===key).map(([key,v])=>labelFor(key)+': '+v);
     if(!card.checklist.length) card.summary+=' No matching row for that category.';
+  } else if(s.mode==='pattern') {
+    direct=directReply(s.exam,'pattern'); card.summary=direct.en;
+    card.nextStep='This pattern applies to the paper and year shown.';
   } else if(s.mode==='docs') {
     const available=Object.keys(source.documents||{});
-    const stage=s.docStage || (available.length===1?available[0]:null);
+    const stage=s.docStage || (available.includes('application')?'application':available.length===1?available[0]:null);
     if(stage&&source.documents?.[stage]) {
-      speech='docs'; card.checklistTitle=s.year+' '+stage+' documents';
-      card.checklist=source.documents[stage]; card.summary='This checklist is for '+stage+', not another stage.';
-      card.nextStep='Verify formats, certificate dates and exceptions in the official source.';
+      speech='docs'; direct=directReply(s.exam,stage);
+      card.checklistTitle=s.year+' '+stage+' documents';
+      card.checklist=source.documents[stage]; card.summary=direct?.en || 'For '+stage+', prepare '+card.checklist.join('; ')+'.';
+      card.nextStep='Keep applicable documents ready. Do not enter personal numbers here.';
+      for(const a of available) if(a!==stage) action({application:'Application documents',exam:'Exam-day documents',counselling:'Counselling documents'}[a],a==='exam'?'exam day':a);
     } else if(!stage&&available.length>1) {
       speech='docStage'; card.summary='Application, exam day and counselling use different lists.';
       card.nextStep='Choose the stage you are asking about.';
@@ -465,12 +480,15 @@ export function eligibilityCard(s) {
       else if(stateTags.includes(cat) && cat!=='EWS') card.summary += ' '+markType+' of '+marks+'/160, the standard 40-mark floor '+(marks>=40?'would be met.':'would not be met.')+' This is only the entrance-score check.';
       else card.summary += ' Confirm the official normalized result and applicable category before comparing an individual score.';
     }
+    if(s.exam==='upsc') direct=directReply(s.exam,'cutoff');
     if(s.exam==='main') card.links.push(refs.ranks);
   } else if(s.mode==='admissions') {
+    direct=directReply(s.exam,'admissions');
     speech=s.exam==='cuet'?'cuetRule':'split'; card.summary=source.admissions||source.qualification;
     card.nextStep='Use the official course/seat rules, not the exam appearance result.';
     if(s.exam==='main') card.links.push(refs.josaa,refs.ranks);
   } else {
+    direct=directReply(s.exam,'overview');
     speech=s.exam==='main'?'mainRule':s.exam==='cuet'?'cuetRule':'info'; card.summary=source.overview;
     card.nextStep='Choose the check you need.';
     if(source.fields) action('Check eligibility');
@@ -478,6 +496,6 @@ export function eligibilityCard(s) {
     action('Category rules');
     action('Qualifying cutoff','cutoff');
   }
-  card.reply=phrases[speech]||phrases.info;
+  card.reply=direct || phrases[speech] || phrases.info;
   return card;
 }

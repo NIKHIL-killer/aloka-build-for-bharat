@@ -50,14 +50,15 @@ test('guided MBA is preserved, unsupported details are routed without guesses', 
   assert.equal(rank.id, college.id);
   assert.match(rank.nextStep, /does not predict/);
   assert.equal(rank.links.length, 3);
-  assert.match(lookupEducation('Polaris University admission').summary, /don’t have a verified answer/);
+  assert.match(lookupEducation('Polaris University admission').summary, /couldn’t match the exam name/);
 });
 
 test('source links use HTTPS and all speech templates cover the three UI languages', () => {
   for (const line of ['JEE Main','Pragati','KCET', 'NIT Warangal','Engineering Colleges', 'How can I apply to this university?']) {
     const card = lookupEducation(line);
     assert.ok(card.summary && card.nextStep);
-    assert.ok(card.links.length > 0);
+    if (card.id === 'education-fallback') assert.equal(card.links.length, 0);
+    else assert.ok(card.links.length > 0);
     assert.ok(card.links.every(link => new URL(link.url).protocol === 'https:'));
     assert.deepEqual(Object.keys(card.reply), ['en','te','hi']);
   }

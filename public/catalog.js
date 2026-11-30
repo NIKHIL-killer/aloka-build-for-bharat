@@ -1,3 +1,4 @@
+import {clarifyReply} from './exam-answers.js?v=answers1';
 import { josaaInstitutes } from './josaa-2026.js';
 
 const JOSAA = 'https://josaa.nic.in/';
@@ -243,10 +244,10 @@ const institutes = josaaInstitutes.map(instituteCard);
 const catalog = [...entries, ...institutes];
 
 const generic = {
-  education: row('education-fallback','directory','Search official Indian education sources','',
-    'I don’t have a verified answer for that exact question. These official sources can help identify the course, exam, or funding scheme.',
-    AISHE, 'Tell me the exact name of the exam, institute or scheme and your intended year. Don’t share personal IDs.',
-    [{label:'Find scholarship schemes',url:NSP},{label:'JEE and NIT+ counselling',url:JOSAA},{label:'Find a government scheme',url:'https://www.myscheme.gov.in/'}]),
+  education: {id:'education-fallback', type:'directory', title:'Which exam did you mean?',
+    summary:'I couldn’t match the exam name I heard. I can answer a specific exam question here.',
+    nextStep:'Say the exam name and what you need. For example: Telangana EAMCET application documents.',
+    links:[], reply:clarifyReply},
   eapcet: row('eapcet-clarify','directory','Which state’s EAPCET?','',
     'Telangana and Andhra Pradesh run separate EAPCET processes. Exam registration and counselling may also use different portals.',
     'https://eapcet.tgche.ac.in/', 'Tell me Telangana or Andhra Pradesh and the admission year.',
