@@ -51,7 +51,7 @@ const normalize = raw => String(raw ?? '').normalize('NFKC').toLowerCase().repla
   .replace(/[౦-౯०-९]/gu, digit => String(digit.codePointAt(0) - (digit >= '౦' ? 3174 : 2406)));
 const class12 = /\b(?:class\s*(?:12(?:th)?|xii|twelve)|12th|twelfth|(?:12|xii)\s*(?:standard|class)|intermediate|inter second year)\b|పన్నెండో తరగతి|ఇంటర్|12\s*తరగతి|बारहवीं|बारहवी|12\s*(?:वीं|वी|कक्षा)|कक्षा\s*12/u;
 const bachelor = /\b(?:graduat(?:e|ed|ion)|(?:completed|finished|after|have) (?:my |a )?(?:b\.?\s?tech|degree|bachelor(?:’s|'s)?|bca|bcom|bsc)|(?:do(?:ing)?|in) (?:my |a )?(?:bachelor(?:’s|'s)?|bca|bcom|bsc))\b|బీ\s*టెక్\s*(?:పూర్తి|అయి)|డిగ్రీ\s*పూర్తి|बी\s*टेक\s*(?:पूरा|हो गया)|स्नातक/u;
-const diploma = /\b(?:i am|i'm|student|doing|completed|finished|after|have a)\b.{0,24}\b(?:diploma|polytechnic)\b|^(?:a )?(?:diploma|polytechnic)[.!]?$/u;
+const diploma = /\b(?:i am|i'm|student|doing|completed|finished|after|have a)\b.{0,24}\b(?:diploma|polytechnic)\b|^(?:a )?(?:diploma|polytechnic)[.!]?$|(?:డిప్లొమా|డిప్లమా|పాలిటెక్నిక్).{0,24}(?:పూర్తి|చేస్తున్న|చదువు)|(?:डिप्लोमा|पॉलिटेक्निक).{0,26}(?:कर रहा|कर रही|कर चुका|कर चुकी|पूरा किया|पढ़)/u;
 const mba = /\bm\s*\.?\s*b\s*\.?\s*a\b|ఎం\s*బ[ీి]\s*[ఏఎ]|एम\s*बी\s*ए/u;
 const subjects = {
   science: /\b(?:pcm|mpc|pcb|bipc|science|physics|chemistry|biology)\b|ఎంపీసీ|బైపీసీ|ఫిజిక్స్|विज्ञान|पीसीएम|पीसीबी|फिजिक्स/u,
@@ -91,8 +91,16 @@ export function studentTurn(previous, raw) {
   }
   if (subject && (stage === 'class12' || profile.stage === 'class12')) profile.subjects = subject;
   if (mba.test(text)) profile.mba = true;
-  const place = /^(?:in |from )?(?:telangana|ts|tg|తెలంగాణ|तेलंगाना)[.! ]*$/u.test(text) ? 'tg'
-    : /^(?:in |from )?(?:andhra pradesh|andhra|ap|ఆంధ్రప్రదేశ్|आंध्र प्रदेश)[.! ]*$/u.test(text) ? 'ap' : null;
+  const englishPlace = '(?:(?:i am |i’m |i\'m |i live )?(?:in|from) )?';
+  const statePatterns = [
+    ['tg', new RegExp('^' + englishPlace + '(?:telangana|ts|tg)[.! ]*$', 'u'),
+      /^(?:(?:నేను|మాది)\s+)?తెలంగాణ(?:ా)?(?:\s+(?:నుంచి|నుండి|లో|నుంచే)(?:\s+(?:వచ్చాను|ఉన్నాను|ఉంటాను))?)?[.! ]*$/u,
+      /^(?:मैं\s+)?तेलंगाना(?:\s+(?:से|में)(?:\s+(?:हूँ|हूं|रहता हूँ|रहती हूँ))?)?[.!। ]*$/u],
+    ['ap', new RegExp('^' + englishPlace + '(?:andhra pradesh|andhra|ap)[.! ]*$', 'u'),
+      /^(?:(?:నేను|మాది)\s+)?ఆంధ్రప్రదేశ్(?:\s+(?:నుంచి|నుండి|లో)(?:\s+(?:వచ్చాను|ఉన్నాను|ఉంటాను))?)?[.! ]*$/u,
+      /^(?:मैं\s+)?आंध्र प्रदेश(?:\s+(?:से|में)(?:\s+(?:हूँ|हूं|रहता हूँ|रहती हूँ))?)?[.!। ]*$/u],
+  ];
+  const place = statePatterns.find(([, ...forms]) => forms.some(form => form.test(text)))?.[0];
   const greeting = /^(?:hi|hey|hello|good morning|good evening|నమస్కారం|హలో|नमस्ते|हैलो)[!. ]*$/u.test(text);
   let key = 'unsupported';
   if (changed && !stage && !profile.mba && !profile.interest) key = 'switchStudent';

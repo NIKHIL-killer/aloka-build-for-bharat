@@ -233,9 +233,14 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     assert.match(await page.locator('.bubble.aloka').last().innerText(), /science/i);
     await answer('I want to study engineering');
     assert.match(await page.locator('.bubble.aloka').last().innerText(), /state or entrance/i);
-    await answer('Telangana');
+    await answer('నేను తెలంగాణ నుంచి వచ్చాను');
     assert.match(await page.locator('#result h3').innerText(), /TG EAPCET/);
     assert.doesNotMatch(await page.locator('#result').innerText(), /Warangal|Osmania|VIT/i);
+    await answer('Next student');
+    await answer('मैं डिप्लोमा कर रहा हूँ');
+    assert.match(await page.locator('#facts').innerText(), /Diploma/);
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /lateral entry/);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /TG EAPCET|Warangal|Osmania/i);
     await answer('I want to do an MBA');
     assert.match(await page.locator('.bubble.aloka').last().innerText(), /college or entrance/i);
     assert.doesNotMatch(await page.locator('.bubble.aloka').last().innerText(), /Warangal|Osmania/i);

@@ -5,7 +5,7 @@ import { admissionsTurn, admissionsCard } from './admissions.js?v=adaptive1';
 import { lookupEducation } from './catalog.js?v=flow1';
 import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=adaptive1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
-import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive2';
+import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive3';
 import { words } from './words.js?v=flow1';
 
 const $ = selector => document.querySelector(selector);

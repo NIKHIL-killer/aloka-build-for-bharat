@@ -53,3 +53,16 @@ test('ambiguous Telugu home or intermediate speech requires a confirmation', () 
   assert.ok(confirmsStudyStage('అవునండి.'));
   assert.equal(confirmsStudyStage('కాదు'),false);
 });
+
+test('natural Telugu and Hindi state answers and diploma introductions route correctly', () => {
+  const class12 = {stage:'class12',interest:'engineering'};
+  for (const raw of ['I am from Telangana','నేను తెలంగాణ నుంచి వచ్చాను','मैं तेलंगाना से हूँ']) {
+    assert.equal(studentTurn(class12,raw).routed,'tg EAPCET');
+  }
+  for (const raw of ['मैं डिप्लोमा कर रहा हूँ','నేను డిప్లొమా పూర్తి చేశాను']) {
+    const result = studentTurn({},raw);
+    assert.equal(result.profile.stage,'diploma');
+    assert.equal(result.key,'diploma');
+  }
+  assert.equal(studentTurn(class12,'What is the Telangana deadline?').routed,null);
+});
