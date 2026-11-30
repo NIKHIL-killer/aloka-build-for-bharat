@@ -16,7 +16,7 @@ function failWorker(message) {
 
 function request(op, data = {}, transfer = []) {
   if (!worker) {
-    worker = new Worker(new URL('./speech-worker.js?v=voice4', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./speech-worker.js?v=rulevoice1', import.meta.url), { type: 'module' });
     worker.onmessage = ({ data }) => {
       const item = waiting.get(data.id);
       if (!item) return;

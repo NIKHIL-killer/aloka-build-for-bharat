@@ -1,11 +1,15 @@
 import { collegeSpokenName, unverifiedCollegeSpeech, verifiedMbaCard } from './college-spoken-names.js?v=voice3';
-import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from './college-voice.js?v=voice5';
+import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from './college-voice.js?v=rulevoice1';
 import { extractDocuments } from './exam-documents.js?v=flow1';
 import { admissionsTurn, admissionsCard } from './admissions.js?v=adaptive1';
 import { lookupEducation } from './catalog.js?v=flow1';
-import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=adaptive1';
+import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=rulevoice1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
 import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive4';
+import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=rulevoice1';
+import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=rules1';
+import { collegeCutoffTurn, collegeCutoffCard } from './college-cutoffs.js?v=rules1';
+import { examReadback } from './exam-readback.js?v=rules1';
 import { words } from './words.js?v=flow1';
 
 const $ = selector => document.querySelector(selector);
@@ -33,6 +37,10 @@ let slower = false;
 let example = '';
 let catalogCard = null;
 let admissions = null;
+let officialCheck = null;
+let historicalLookup = null;
+let pendingHistorical = null;
+let pendingExam = null;
 let activeCollege = null;
 let pendingCollege = null;
 let mbaFocus = false;
@@ -82,6 +90,14 @@ function queueMic(generation) {
   }, 220);
 }
 
+function speechAssets() {
+  assetManifest ??= fetch('./speech/index.json?v=rules1').then(response => {
+    if (!response.ok) throw new Error('Speech assets unavailable');
+    return response.json();
+  }).catch(() => ({}));
+  return assetManifest;
+}
+
 async function speak(text, keepConversation = false) {
   if (!text || !language) return;
   stopOutput();
@@ -89,18 +105,14 @@ async function speak(text, keepConversation = false) {
   const lang = language;
   status('thinking');
   try {
-    assetManifest ??= fetch('./speech/index.json?v=adaptive2').then(response => {
-      if (!response.ok) throw new Error('Speech assets unavailable');
-      return response.json();
-    }).catch(() => ({}));
-    const files = (await assetManifest)[lang] || {};
+    const files = (await speechAssets())[lang] || {};
     const phrases = lastAudio.length
       ? lastAudio.map(([primary, alternative]) => files[primary] || files[alternative])
       : [files[text]];
     if (phrases.some(phrase => !phrase)) throw new Error('No complete matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=adaptive2', document.baseURI));
+      const audio = new Audio(new URL(phrase + '?v=rules1', document.baseURI));
       audio.playbackRate = slower ? 0.83 : 1;
       audio.onplaying = () => {
         if (generation !== speechGeneration) return;
@@ -268,14 +280,27 @@ function renderResult() {
   }
   delete target.dataset.topic;
   if (catalogCard) {
-    target.dataset.state = 'catalog';
+    target.dataset.state = ['cutoff','official'].includes(catalogCard.type) ? catalogCard.type : 'catalog';
+    if (catalogCard.type === 'official') target.dataset.topic = ['main','advanced'].includes(officialCheck?.exam) ? 'jee' : (officialCheck?.exam || '');
     target.append(element('h3', catalogCard.title), element('p', catalogCard.summary),
       element('p', dict.nextStep + ': ' + catalogCard.nextStep));
     if (catalogCard.checklist?.length) {
-      target.append(element('h4', catalogCard.checklistTitle));
+      target.append(element('h4', catalogCard.checklistTitle || 'Official reference'));
       const list = element('ul');
       for (const doc of catalogCard.checklist) list.append(element('li', doc));
       target.append(list);
+    }
+    if (catalogCard.choices?.length) {
+      const controls = element('div', '', 'choices');
+      controls.setAttribute('role', 'group');
+      controls.setAttribute('aria-label', 'Quick answers');
+      for (const option of catalogCard.choices) {
+        const chip = element('button', option.label, 'chip');
+        chip.type = 'button';
+        chip.addEventListener('click', () => accept(option.input, option.label));
+        controls.append(chip);
+      }
+      target.append(controls);
     }
     const sources = element('div', '', 'sources');
     for (const item of catalogCard.links) sources.append(link(item.label, item.url));
@@ -284,6 +309,11 @@ function renderResult() {
       ...catalogCard.links.map(item => item.label + ': ' + item.url)].join('\n');
     button.hidden = false;
     const reply = catalogCard.reply[language] || catalogCard.reply.en;
+    const readback = examReadback({lang:language,rank:catalogCard.historicalRank,pending:officialCheck?.pending});
+    if (readback) {
+      audioParts = [...(officialCheck?.pending ? [] : [[reply]]), ...readback.parts.map(part=>[part])];
+      return (officialCheck?.pending ? '' : reply+' ') + readback.text;
+    }
     const name = activeCollege && collegeSpokenName(activeCollege.id, language);
     if (!name || !['college','exam'].includes(catalogCard.type)) return reply;
     audioParts = [[name], [reply]];
@@ -403,6 +433,28 @@ function accept(value, shown = value, fromMic = false) {
   turns.push(text);
   let input = value.trim().slice(0, 280);
   let collegeResolution;
+  const examYes = pendingExam && /^(?:yes|confirm|correct|right|हाँ|हां|सही|అవును|సరే)[.! ]*$/iu.test(input);
+  const examNo = pendingExam && /^(?:no|wrong|not correct|नहीं|गलत|కాదు|తప్పు)[.! ]*$/iu.test(input);
+  if(examYes) input=pendingExam.corrected;
+  else if(examNo) input='Could you help me choose the exam?';
+  const proposedExam=fromMic&&!examYes&&!examNo?nearExamTranscript(input,language):null;
+  pendingExam = proposedExam;
+  if(proposedExam) {
+    officialCheck = null; historicalLookup = null; pendingHistorical = null;
+    admissions = null; activeCollege = null; pendingCollege = null; state = empty(); mbaFocus = false;
+    catalogCard = {type:'official',title:'Confirm the exam',summary:'Did you mean '+proposedExam.name+'?',
+      nextStep:'Confirm this exam or say its name again.',reply:examConfirmSpeech, links:[],
+      choices:[{label:'Confirm '+proposedExam.name,input:'yes'},{label:'Different exam',input:'no'}]};
+    document.body.classList.add('session-active');
+    message('user', text);
+    const reply=sync();
+    message('aloka',reply);
+    $('#answer').value = '';
+    $('#type-mode').open = false;
+    status(readyStatus());
+    void speak(reply, fromMic || autoSession);
+    return;
+  }
   const verifiedStage = awaitingStudyStage && confirmsStudyStage(input);
   awaitingStudyStage = null;
   if (verifiedStage) input = 'I am in Class 12';
@@ -413,6 +465,58 @@ function accept(value, shown = value, fromMic = false) {
     $('#dialog').replaceChildren();
   }
   if (student.routed) input = student.routed;
+  if (student.changed) { officialCheck = null; historicalLookup = null; pendingHistorical = null; }
+  if (!student.changed) {
+    const onlyNamed = resolveCollegeVoice(input, {previous:null,fromVoice:fromMic});
+    const legacy = lookupEducation(input);
+    const explicitlyDifferent = /\b(?:jee|cuet|upsc|mht[ -]?cet|wbjee|gate|neet|mba|mca|nimcet|ecet|i\s*cet|scholarship)\b|జే\s*ఈ\s*ఈ|सी\s*यू\s*ई\s*टी|ए[मम]बीए/iu.test(input);
+    const boardOrScore = qualifyingIntent.test(input) ||
+      (/eligib|document|checklist|certificate|అర్హత|పత్ర|पात्रता|दस्तावेज/iu.test(input) && !/cut.?off|closing rank|last rank|కటాఫ్|कट.?ऑफ/iu.test(input));
+    const acceptHistory = pendingHistorical && /^(?:yes|confirm|correct|right|हाँ|हां|सही|అవును|సరే|కరెక్ట్)[.! ]*$/iu.test(input);
+    const rejectHistory = pendingHistorical && /^(?:no|wrong|not correct|नहीं|गलत|కాదు|తప్పు)[.! ]*$/iu.test(input);
+    const historicCue = /rank|e[am]p?cet|cut.?off|marks|what colleges|qualif|seat|phase|round|ర్యాంక్|ర్యాంకు|మార్కు|రౌండ్|क्वालिफ़?ाइंग|कट.?ऑफ|रैंक|दौर|अंक/iu.test(input);
+    const leaveHistory = historicalLookup && (freshQuestion(input) || student.relevant) && !historicCue;
+    const question = acceptHistory ? pendingHistorical :
+      rejectHistory ? historicalLookup :
+      (!boardOrScore && !explicitlyDifferent && !leaveHistory ? collegeCutoffTurn(input, historicalLookup,
+      {college:onlyNamed?.kind==='exact' ? onlyNamed.candidates[0] : null}) : null);
+    pendingHistorical = null;
+    const checked = question ? null : eligibilityTurn(officialCheck, input, {fromVoice:fromMic,
+      college:Boolean(onlyNamed && !boardOrScore && !explicitlyDifferent) || Boolean(legacy?.type === 'scheme')});
+    if (question || checked) {
+      officialCheck = checked;
+      catalogCard = question ? collegeCutoffCard(question) : eligibilityCard(checked);
+      const requiresRankConfirmation = question && fromMic && !acceptHistory && !rejectHistory &&
+        ['exam','year','phase','code','branch','category','column','region','userRank'].some(key =>
+          question[key] != null && question[key] !== historicalLookup?.[key]);
+      if (requiresRankConfirmation) {
+        pendingHistorical = question;
+        const tokens = [question.exam?.toUpperCase(),question.year,question.phase,question.code,
+          question.branch,question.category,question.column && question.column+' column',
+          question.region && 'allotment region '+question.region,question.userRank && 'your rank '+question.userRank].filter(Boolean);
+        catalogCard = {type:'cutoff',title:'Confirm the rank lookup',summary:'I heard: '+tokens.join(' · '),
+          nextStep:'Confirm or correct the details before Aloka looks up a published rank.',
+          choices:[{label:'Confirm',input:'yes'},{label:'Correct it',input:'no'}],links:[],
+          reply:eligibilityConfirmSpeech};
+      } else historicalLookup = question;
+      profile = student.profile;
+      activeCollege = null; pendingCollege = null; admissions = null; state = empty(); mbaFocus = false;
+      document.body.classList.add('session-active');
+      message('user', text);
+      const reply = sync();
+      message('aloka', reply);
+      const needsText = ['age16','age17','group','upAge','upAttempts','advYear','pass'].includes(officialCheck?.field) ||
+        ['college','branch'].includes(catalogCard.asks);
+      $('#answer').value = '';
+      $('#type-mode').open = Boolean(needsText && !officialCheck?.pending && !pendingHistorical || rejectHistory);
+      status(readyStatus());
+      if (!fromMic) voiceEndedAt = null;
+      void speak(reply, fromMic || autoSession);
+      return;
+    }
+    if (officialCheck || historicalLookup) catalogCard = null;
+    officialCheck = null; historicalLookup = null; pendingHistorical = null;
+  }
   const independentCard = lookupEducation(input);
   const currentTarget = resolveCollegeVoice(input, {previous: activeCollege, fromVoice: fromMic});
   const explicitGuide = !currentTarget ? admissionsTurn(null, input) : null;
@@ -619,7 +723,7 @@ function startMic(automatic = false) {
       if (recording !== session) return;
       if (!raw) raw = await transcribeLocal(audio, lang, context);
       const transcript = raw.replace(/\s+/g, ' ').trim().slice(0, 280);
-      let corrected = transcript;
+      let corrected = normalizeSpeechTerms(transcript, lang);
       if (lang === 'te') {
         corrected = corrected.replace(/ఎం\s*బ[ిీ]\s*ఏ/gu, 'ఎంబీఏ')
           .replace(/ఎం\s*స[ిీ]\s*ఏ/gu, 'ఎంసీఏ');
@@ -682,6 +786,7 @@ function reset() {
   pendingCollege = null;
   mbaFocus = false;
   profile = {}; intakeKey = 'start'; awaitingStudyStage = null;
+  officialCheck = null; historicalLookup = null; pendingHistorical = null; pendingExam = null;
   document.body.classList.remove('session-active');
   $('#answer').value = '';
   $('#dialog').replaceChildren();
@@ -711,6 +816,7 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     stopOutput();
     language = button.dataset.lang;
     const selected = language;
+    void speechAssets();
     if (micAvailable() && !loadedLanguages.has(selected) && !navigator.connection?.saveData &&
         !['slow-2g','2g'].includes(navigator.connection?.effectiveType)) {
       void warmSpeech(selected).then(() => {

@@ -14,12 +14,26 @@ models = {
     "en": ("english", "eea5d4a578c0f18173825a037487cf9c47ed4247"),
 }
 acronyms = {
-    # Retain the previously verified Telugu settings and spelling.
-    "te": {"TG ICET": "టీ జీ ఐసెట్", "GMAT": "జీమ్యాట్", "CAT": "క్యాట్", "MAT": "మ్యాట్"},
+    # Speak the familiar local exam names, but keep the official spelling in
+    # the on-screen transcript. Expand category codes as letters, not words.
+    "te": {
+        "TG ICET": "టీ జీ ఐసెట్", "TG EAPCET": "టీ జీ ఎంసెట్", "AP EAPCET": "ఏ పీ ఎంసెట్",
+        "JEE Main": "జే ఈ ఈ మెయిన్", "JEE Advanced": "జే ఈ ఈ అడ్వాన్స్‌డ్",
+        "NEET UG": "నీట్ యూ జీ", "CUET UG": "సీ యూ ఈ టీ యూ జీ", "CUET PG": "సీ యూ ఈ టీ పీ జీ",
+        "UPSC CSE": "యూ పీ ఎస్ సీ సివిల్ సర్వీసెస్ పరీక్ష", "UPSC": "యూ పీ ఎస్ సీ",
+        "OBC-NCL": "ఓ బీ సీ నాన్ క్రీమీ లేయర్", "EWS": "ఈ డబ్ల్యూ ఎస్", "SC": "ఎస్ సీ", "ST": "ఎస్ టీ",
+        "BC-A": "బీ సీ ఏ", "BC-B": "బీ సీ బీ", "BC-C": "బీ సీ సీ", "BC-D": "బీ సీ డీ", "BC-E": "బీ సీ ఈ",
+        "GMAT": "జీమ్యాట్", "CAT": "క్యాట్", "MAT": "మ్యాట్",
+    },
     "hi": {
         "NIT Warangal": "एन आई टी वरंगल", "एनआईटी वारंगल": "एन आई टी वरंगल",
         "Osmania University": "उस्मानिया यूनिवर्सिटी", "TG ICET": "टी जी आईसेट",
-        "AP EAPCET": "ए पी ई ए पी सेट", "TG EAPCET": "टी जी ई ए पी सेट",
+        "AP EAPCET": "ए पी एमसेट", "TG EAPCET": "टी जी एमसेट",
+        "JEE Main": "जे ई ई मेन", "JEE Advanced": "जे ई ई एडवांस्ड",
+        "NEET UG": "नीट यू जी", "CUET UG": "सी यू ई टी यू जी", "CUET PG": "सी यू ई टी पी जी",
+        "UPSC CSE": "यू पी एस सी सिविल सेवा परीक्षा", "UPSC": "यू पी एस सी",
+        "OBC-NCL": "ओ बी सी नॉन क्रीमी लेयर", "EWS": "ई डब्ल्यू एस", "SC": "एस सी", "ST": "एस टी",
+        "BC-A": "बी सी ए", "BC-B": "बी सी बी", "BC-C": "बी सी सी", "BC-D": "बी सी डी", "BC-E": "बी सी ई",
         "NIMCET": "निमसेट", "GATE": "गेट", "NEET": "नीट", "JEE": "जे ई ई",
         "NIT": "एन आई टी", "IIT": "आई आई टी", "IIIT": "ट्रिपल आई टी",
         "MBA": "एम बी ए", "MCA": "एम सी ए", "B.Tech.": "बी टेक",
@@ -29,7 +43,10 @@ acronyms = {
         "आईआईटी": "आई आई टी", "जेईई": "जे ई ई", "बीटेक": "बी टेक",
     },
     "en": {
-        "TG EAPCET": "T G E A P CET", "AP EAPCET": "A P E A P CET",
+        "TG EAPCET": "T G em-set", "AP EAPCET": "A P em-set",
+        "UPSC CSE": "U P S C civil services exam", "UPSC": "U P S C",
+        "OBC-NCL": "O B C non-creamy layer", "EWS": "E W S", "SC": "S C", "ST": "S T",
+        "BC-A": "B C A", "BC-B": "B C B", "BC-C": "B C C", "BC-D": "B C D", "BC-E": "B C E",
         "TG ICET": "T G eye-set", "NIMCET": "nim-set", "JoSAA": "Jo-saa",
         "NIT": "N I T", "IIT": "I I T", "IIIT": "triple I T",
         "JEE": "J E E", "MBA": "M B A", "MCA": "M C A",

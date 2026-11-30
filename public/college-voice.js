@@ -276,6 +276,10 @@ export function resolveCollegeVoice(raw,{previous=null,strict=false,fromVoice=fa
   // Observed speech output. Do not equate 'IIT Warangal' with 'NIT Warangal'
   // as an exact name; require the user to confirm the alternative.
   const slugs = normalizeSlug(raw);
+  if (fromVoice && /\bnit\s+(?:warrenville|warrenwell)\b/u.test(slugs) &&
+      !/\b(?:not|except|instead of)\s+nit\s+(?:warrenville|warrenwell)\b/u.test(slugs)) {
+    return hitResult('confirm',[byID.get('josaa-228')],'heard-nearby',text);
+  }
   const idWarrant = /(?:^| )(?:id|i d|nd|n d|nt|n t|iit|nid) (?:warrant|warant|warangal|warrangal|warangol)(?: |$)/u;
   const indicNear =
     /(?:नट|निट|नित|नीत|एनटी|एनट|एन ट|आईडी|आई डी|एन आइ टी)\s*(?:वारंगल|वरंगल|वारंगळ|वारनगल)/u.test(text) ||

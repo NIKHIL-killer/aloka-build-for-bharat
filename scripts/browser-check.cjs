@@ -46,7 +46,7 @@ function makeMicWave(source, delayMs) {
   return wave;
 }
 
-async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
+async function checkAudioPath(lang, phrase, expectedTitle, expectedLink, expectedState='catalog') {
   const schoolIntake = !expectedLink;
   const manifest = await (await fetch(base + 'speech/index.json')).json();
   const path = manifest[lang]?.[phrase];
@@ -92,6 +92,13 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     const latency = await page.evaluate(() => performance.getEntriesByName('aloka-voice-response').at(-1).duration);
     assert.ok(latency >= 1900 && latency < (lang === 'en' ? 65000 : 15000), 'Unexpected warmed speech turnaround: ' + latency);
     console.log(lang + ' warmed voice playback after last detected speech: ' + latency.toFixed(0) + ' ms');
+    if(expectedState==='official' && /Confirm the exam/.test(await page.locator('#result h3').innerText())) {
+      assert.match(await page.locator('#result').innerText(), expectedTitle);
+      await page.getByRole('button',{name:/Confirm JEE Main/}).click();
+    }
+    if(expectedState==='official' && lang==='te' && /Choose an exam/.test(await page.locator('#result h3').innerText())) {
+      await page.getByRole('button',{name:'TG EAPCET',exact:true}).click();
+    }
     if (lang === 'hi') {
       assert.match(await page.locator('.bubble.user').last().innerText(), /[\u0900-\u097f]/u);
       if (await page.locator('#result').getAttribute('data-state') === 'clarification') {
@@ -106,7 +113,7 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
       assert.match(await page.locator('.bubble.aloka').last().innerText(), /subjects/i);
       assert.doesNotMatch(await page.locator('#dialog').innerText(), /Warangal|Osmania/i);
     } else {
-      assert.equal(await page.locator('#result').getAttribute('data-state'), 'catalog',
+      assert.equal(await page.locator('#result').getAttribute('data-state'), expectedState,
         'Recognition/route failure: ' + await page.locator('#voice-status').innerText() + '\n' + await page.locator('#dialog').innerText());
       assert.match(await page.locator('#result h3').innerText(), expectedTitle);
       assert.match(await page.locator('#result a').first().getAttribute('href'), expectedLink);
@@ -133,7 +140,7 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     async function answer(value) {
-      await page.locator('#keyboard').click();
+      if (!(await page.locator('#answer').isVisible())) await page.locator('#keyboard').click();
       await page.locator('#answer').fill(value);
       await page.locator('#composer button').click();
     }
@@ -254,6 +261,26 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
     await answer('MCA');
     assert.equal(await page.locator('#result').getAttribute('data-topic'), 'mca');
     assert.doesNotMatch(await page.locator('#result').innerText(), /Warangal|Osmania/i);
+    await answer('Can I sit JEE Main 2027?');
+    assert.match(await page.locator('#result').innerText(), /Class XII/);
+    await answer('Passed 2026');
+    assert.match(await page.locator('#result h3').innerText(), /Meets checked criteria/);
+    await answer('TG EAPCET 2025 final phase CBIT CSE BC-B girls closing rank');
+    assert.equal(await page.locator('#result').getAttribute('data-state'), 'cutoff');
+    assert.match(await page.locator('#result').innerText(), /2,495/);
+    assert.match(await page.locator('#result a').first().getAttribute('href'), /FINALPHASE_LASTRANKS\.pdf#page=6/);
+    assert.match(await page.locator('.bubble.aloka').last().innerText(), /2,495/);
+    await answer('AP EAPCET qualifying marks');
+    assert.equal(await page.locator('#result').getAttribute('data-state'), 'official');
+    assert.match(await page.locator('#result').innerText(), /40 out of 160/);
+    assert.doesNotMatch(await page.locator('#result').innerText(), /CBIT/);
+    await answer('Can I sit UPSC 2026?');
+    await answer('Recognized degree completed');
+    await answer('yes');
+    await answer('BC-D');
+    assert.match(await page.locator('#result').innerText(), /does not establish Central OBC-NCL/);
+    await answer('Next student');
+    assert.doesNotMatch(await page.locator('#dialog').innerText(), /BC-D|2026|UPSC/);
     assert.deepEqual(errors, []);
     console.log('PASS: Telugu transcript fixture, marks correction, official result links, language switch, clear session and 360px layout.');
   } finally {
@@ -263,6 +290,9 @@ async function checkAudioPath(lang, phrase, expectedTitle, expectedLink) {
   await checkAudioPath('te', 'తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి?', /engineering colleges|official Indian education sources|verify recognition/i, /aishe.gov.in|tgeapcet.nic.in/);
   await checkAudioPath('hi', 'क्या आपका मतलब एन आई टी वरंगल है? सही नाम बोल दीजिए।', /Warangal/i, /josaa.*nic.in/);
   await checkAudioPath('en', 'I am in Class twelve.', /Class 12/, null);
+  await checkAudioPath('en', 'Can I take J E E Main?', /JEE Main/i, /nta\.nic\.in/, 'official');
+  await checkAudioPath('hi', 'क्या मैं यू पी एस सी परीक्षा दे सकता हूँ?', /UPSC Civil Services/i, /upsc\.gov\.in/, 'official');
+  await checkAudioPath('te', 'టీజీ ఎంసెట్ క్వాలిఫైయింగ్ మార్కులు ఎంత?', /TG EAPCET/i, /tgeapcetd\.nic\.in/, 'official');
   console.log('PASS: English, Telugu and Hindi audio injected through a browser mic, transcribed locally, and routed to official sources.');
 })().catch(error => {
   console.error(error);

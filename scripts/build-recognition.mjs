@@ -12,6 +12,17 @@ const ort = '1.22.0-dev.20250409-89f8206ba4';
 const indicModel = 'parismitaglobalsolutions/indicconformer-sherpa-onnx';
 const indicRevision = '9721eb71eea141fae0982cfcdb9dd2e3d4953c4a';
 const revision = '27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c';
+const fastModel = 'onnx-community/moonshine-base-ONNX';
+const fastRevision = 'b1e9b6aae3c3c7298f10c3798393fdf38e8fbbad';
+const fastAssets = {
+  'config.json': 'fab7241d1e9fc6c2370c4c6dfb5da79bb54d67ed9ab6b507ac51d29d2abe01d1',
+  'generation_config.json': 'f9b3f711b57be7def2e50a8942f64f36ee0a55fad5b84ff93a687b6c5bcc1d44',
+  'preprocessor_config.json': 'fa43a7017ef85cd1d0fba0d9aae77c8adb16990ae6f11115631f41ec5d8aa679',
+  'tokenizer.json': '7b913404bdd039af4756783218af4440bc07fb7d6d8258d677e34f95b3ec416f',
+  'tokenizer_config.json': 'edaee394565d428ea98a663ae7209cdcfeefc5585c42d7a570ff7c986df2cd15',
+  'onnx/encoder_model_quantized.onnx': '1dd9ab0a7f987113d30affcba5a068d11c8f90fa0223caa3e491ade431ad9751',
+  'onnx/decoder_model_merged_quantized.onnx': 'cc9f3cd6698a369c6008b41aa60aa3fb3322e7f03c9bdf19d8e6b7200afca4f3',
+};
 
 async function download(url, path) {
   await exec('curl', ['--fail', '--silent', '--show-error', '--location', '--retry', '3',
@@ -21,6 +32,7 @@ async function download(url, path) {
 export async function buildRecognition(publicDir) {
   const dir = join(publicDir, 'recognition');
   const modelDir = join(dir, 'models', model);
+  const fastDir = join(dir, 'models', fastModel);
   const temporary = mkdtempSync(join(tmpdir(), 'aloka-asr-'));
 
   const indicPacks = {
@@ -29,11 +41,27 @@ export async function buildRecognition(publicDir) {
   };
   for (const lang of Object.keys(indicPacks)) mkdirSync(join(dir, 'indic-' + lang), { recursive: true });
   mkdirSync(join(modelDir, 'onnx'), { recursive: true });
+  mkdirSync(join(fastDir, 'onnx'), { recursive: true });
   try {
     const tarball = join(temporary, 'runtime.tgz');
     const pkg = 'https://registry.npmjs.org/@huggingface';
     const sileroSource = 'https://raw.githubusercontent.com/snakers4/silero-vad/7e30209a3e901f9842f81b225f3e93d8199902b1/';
     await Promise.all([
+      ...Object.entries(fastAssets).map(async ([file, checksum]) => {
+        const destination = join(fastDir, file);
+        await download('https://huggingface.co/' + fastModel + '/resolve/' + fastRevision + '/' + file, destination);
+        if (createHash('sha256').update(readFileSync(destination)).digest('hex') !== checksum) {
+          throw new Error('Moonshine asset checksum mismatch: ' + file);
+        }
+      }),
+      (async () => {
+        const destination = join(dir, 'moonshine-license.txt');
+        await download('https://raw.githubusercontent.com/moonshine-ai/moonshine/d8d8fa29d05ca67441a7719e70099f9f48917a93/LICENSE', destination);
+        if (createHash('sha256').update(readFileSync(destination)).digest('hex') !==
+            'fa7d1174dd8af6a7cd280be20b80d10095ed4c19b5b20b61a7715c3ad790dc5f') {
+          throw new Error('Moonshine license checksum mismatch');
+        }
+      })(),
       ...[
         ['src/silero_vad/data/silero_vad.onnx', 'silero-vad-v6.2.1.onnx', '1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3'],
         ['LICENSE', 'silero-license.txt', '2e63e9a38b6e8fc0c7bc37ce174caca1862870856c6daf5697cfb785e925520b'],

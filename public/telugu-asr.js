@@ -42,17 +42,43 @@ async function indicWeights(pack) {
   const bytes = new Uint8Array(pack.size);
   const cache = await globalThis.caches?.open(pack.cache).catch(() => null);
   const size = 64 * 1024 * 1024;
-  for (let i = 0, offset = 0; offset < bytes.length; i++, offset += size) {
-    const url = new URL(pack.site + 'model.int8.onnx.' + i, root);
-    const previous = await cache?.match(url);
-    const response = previous || await fetch(url);
-    if (!response.ok) throw new Error('Indic recognition weights unavailable.');
-    const copy = !previous && cache ? response.clone() : null;
-    const part = new Uint8Array(await response.arrayBuffer());
-    if (part.length !== Math.min(size, bytes.length - offset)) throw new Error('Incomplete Indic speech model.');
-    bytes.set(part, offset);
-    if (copy) void cache.put(url, copy).catch(() => {});
+  // Three released parts cover the model. Bound network concurrency and
+  // stream their bytes directly rather than allocating a second 64 MB copy.
+  let next = 0;
+  async function loadParts() {
+    for (let i = next++; i * size < bytes.length; i = next++) {
+      const offset = i * size;
+      const url = new URL(pack.site + 'model.int8.onnx.' + i, root);
+      const previous = await cache?.match(url);
+      const response = previous || await fetch(url);
+      if (!response.ok) throw new Error('Indic recognition weights unavailable.');
+      // The Cache API consumes its side of the tee while our reader writes.
+      if (!previous && cache) void cache.put(url, response.clone()).catch(() => {});
+      const limit = Math.min(size, bytes.length - offset);
+      const reader = response.body?.getReader();
+      let written = 0;
+      if (reader) {
+        try {
+          for (;;) {
+            const {value, done} = await reader.read();
+            if (done) break;
+            if (written + value.length > limit) throw new Error('Invalid Indic speech model length.');
+            bytes.set(value, offset + written);
+            written += value.length;
+          }
+        } catch (error) {
+          await reader.cancel().catch(() => {});
+          throw error;
+        }
+      } else {
+        const part = new Uint8Array(await response.arrayBuffer());
+        written = part.length;
+        if (written === limit) bytes.set(part, offset);
+      }
+      if (written !== limit) throw new Error('Incomplete Indic speech model.');
+    }
   }
+  await Promise.all([loadParts(), loadParts()]);
   return bytes;
 }
 

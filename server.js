@@ -4,6 +4,14 @@ import { createReadStream } from 'node:fs';
 import { pipeline } from 'node:stream/promises';
 
 const assets = new Map([
+  ['/exam-readback.js', ['exam-readback.js', 'text/javascript; charset=utf-8']],
+  ['/eligibility.js', ['eligibility.js', 'text/javascript; charset=utf-8']],
+  ['/official-exams.js', ['official-exams.js', 'text/javascript; charset=utf-8']],
+  ['/college-cutoffs.js', ['college-cutoffs.js', 'text/javascript; charset=utf-8']],
+  ['/cutoff-tg-first.js', ['cutoff-tg-first.js', 'text/javascript; charset=utf-8']],
+  ['/cutoff-tg-second.js', ['cutoff-tg-second.js', 'text/javascript; charset=utf-8']],
+  ['/cutoff-tg-final.js', ['cutoff-tg-final.js', 'text/javascript; charset=utf-8']],
+  ['/cutoff-ap-archive.js', ['cutoff-ap-archive.js', 'text/javascript; charset=utf-8']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
@@ -16,6 +24,7 @@ const assets = new Map([
   ['/admissions.js', ['admissions.js', 'text/javascript; charset=utf-8']],
   ['/exam-documents.js', ['exam-documents.js', 'text/javascript; charset=utf-8']],
   ['/speech-worker.js', ['speech-worker.js', 'text/javascript; charset=utf-8']],
+  ['/speech-terms.js', ['speech-terms.js', 'text/javascript; charset=utf-8']],
   ['/speech-context.js', ['speech-context.js', 'text/javascript; charset=utf-8']],
   ['/college-voice.js', ['college-voice.js', 'text/javascript; charset=utf-8']],
   ['/college-spoken-names.js', ['college-spoken-names.js', 'text/javascript; charset=utf-8']],
@@ -44,8 +53,8 @@ const server = createServer(async (req, res) => {
       return;
     }
     const sound = /^\/speech\/(?:en|te|hi)-\d{1,3}\.wav$/.test(path);
-    const speechAsset = /^\/recognition\/(?:(?:transformers\.min\.js|ort-wasm-simd-threaded\.jsep\.(?:mjs|wasm))|models\/onnx-community\/whisper-base\/(?:[a-z_]+\.json|onnx\/(?:encoder_model|decoder_model_merged)_quantized\.onnx))$/.test(path);
-    const indicAsset = /^\/recognition\/(?:ort\.bundle\.min\.mjs|silero-vad-v6\.2\.1\.onnx|silero-license\.txt|indic-(?:te|hi)\/(?:model\.int8\.onnx\.[012]|vocab\.txt))$/.test(path);
+    const speechAsset = /^\/recognition\/(?:(?:transformers\.min\.js|ort-wasm-simd-threaded\.jsep\.(?:mjs|wasm))|models\/onnx-community\/(?:whisper-base|moonshine-base-ONNX)\/(?:[a-z_]+\.json|onnx\/(?:encoder_model|decoder_model_merged)_quantized\.onnx))$/.test(path);
+    const indicAsset = /^\/recognition\/(?:ort\.bundle\.min\.mjs|silero-vad-v6\.2\.1\.onnx|(?:silero|moonshine)-license\.txt|indic-(?:te|hi)\/(?:model\.int8\.onnx\.[012]|vocab\.txt))$/.test(path);
     const types = { js: 'text/javascript; charset=utf-8', mjs: 'text/javascript; charset=utf-8',
       txt: 'text/plain; charset=utf-8', json: 'application/json', onnx: 'application/octet-stream', wasm: 'application/wasm' };
     const asset = assets.get(path) || (sound ? [path.slice(1), 'audio/wav']

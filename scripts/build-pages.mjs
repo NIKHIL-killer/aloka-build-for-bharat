@@ -6,6 +6,9 @@ import { collegeNameSpeech, unverifiedCollegeSpeech, collegeProgramSpeech } from
 import { collegeVoiceSpeech } from '../public/college-voice.js';
 import { admissionsSpeech } from '../public/admissions.js';
 import { examDocumentSpeech } from '../public/exam-documents.js';
+import { examReadbackSpeech } from '../public/exam-readback.js';
+import { eligibilitySpeech } from '../public/eligibility.js';
+import { collegeCutoffSpeech } from '../public/college-cutoffs.js';
 import { studentSpeech } from "../public/student-intake.js";
 import { buildRecognition } from "./build-recognition.mjs";
 
@@ -35,8 +38,10 @@ function synthesize(lang, items) {
 for (const [lang, w] of Object.entries(words)) {
   const sentences = new Set();
   const add = text => { if (text.trim()) sentences.add(text.trim()); };
-  if (lang === "en") { add("What scholarships can I apply for?"); add("I am in Class twelve."); }
+  if (lang === "en") { add("Can I take J E E Main?"); add("What scholarships can I apply for?"); add("I am in Class twelve."); }
+  if (lang === "te") add("టీజీ ఎంసెట్ క్వాలిఫైయింగ్ మార్కులు ఎంత?");
   if (lang === "te") add("తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి?");
+  if (lang === "hi") add("क्या मैं यू पी एस सी परीक्षा दे सकता हूँ?");
   if (lang === "hi") add("क्या आपका मतलब एन आई टी वरंगल है? सही नाम बोल दीजिए।");
   for (const phrase of catalogSpeech()) if (phrase.locale === lang) add(phrase.text);
   for (const key of ['start','program','degree','category','marks','exam','certificate','confirm','coverage',
@@ -50,7 +55,7 @@ for (const [lang, w] of Object.entries(words)) {
       add(marks >= threshold ? w.spokenPass(marks, threshold) : w.spokenBelow(marks, threshold));
     }
   }
-  for (const phrase of [...studentSpeech(), ...admissionsSpeech(), ...examDocumentSpeech(), ...collegeVoiceSpeech(), ...collegeNameSpeech(), ...collegeProgramSpeech()]) if (phrase.locale === lang) add(phrase.text);
+  for (const phrase of [...studentSpeech(), ...eligibilitySpeech(), ...examReadbackSpeech(), ...collegeCutoffSpeech(), ...admissionsSpeech(), ...examDocumentSpeech(), ...collegeVoiceSpeech(), ...collegeNameSpeech(), ...collegeProgramSpeech()]) if (phrase.locale === lang) add(phrase.text);
   add(unverifiedCollegeSpeech[lang]);
   generated[lang] = {};
   const items = [...sentences].map((text, index) => {

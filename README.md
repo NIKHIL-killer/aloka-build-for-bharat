@@ -1,5 +1,7 @@
 # Aloka
 
+See [Official exam and counselling rules](docs/official-admissions.md) for exact coverage and limitations.
+
 **Speak your question. See your next step.**
 
 Aloka is a voice-first admissions guide for students in Tier 2, Tier 3 and rural India who may not have a counsellor on call. Ask about college admissions, entrance exams, and education funding in Telugu, Hindi or English. Guided JEE and MCA routes ask for the facts that change the next step. New sessions ask about the student’s stage and goal first. Campus-specific MBA guidance starts only when the student names or confirms a campus. You can say “Next student” to clear the previous profile and transcript.

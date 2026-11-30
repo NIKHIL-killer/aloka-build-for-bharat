@@ -12,9 +12,17 @@ env.backends.onnx.wasm.proxy = false;
 env.backends.onnx.wasm.wasmPaths = sameOrigin('./recognition/');
 
 let pending;
+let fastEnglish;
+function moonshine() {
+  if (!fastEnglish) fastEnglish = pipeline('automatic-speech-recognition',
+    'onnx-community/moonshine-base-ONNX', {device:'wasm', dtype:'q8'})
+    .catch(error => { fastEnglish = null; throw error; });
+  return fastEnglish;
+}
+
 const indic = new Map();
 function indicEngine(language) {
-  if (!indic.has(language)) indic.set(language, import('./telugu-asr.js?v=voice4')
+  if (!indic.has(language)) indic.set(language, import('./telugu-asr.js?v=rulevoice1')
     .then(module => module.loadIndic(language)).catch(error => { indic.delete(language); throw error; }));
   return indic.get(language);
 }
@@ -40,8 +48,24 @@ async function handle(data) {
       if (data.op === 'warm') return self.postMessage({ op: 'ready', id: data.id });
       return self.postMessage({ op: 'text', id: data.id, text: await local(data.audio) });
     }
+    // Moonshine reads the actual turn length, unlike Whisper's fixed encoder
+    // window. Keep Whisper as an on-device fallback if the fast model failed
+    // to load or produced no usable words. Neither decoder may pick a college.
+    let fast;
+    try { fast = await moonshine(); } catch { /* Older browser or incomplete model cache */ }
+    if (data.op === 'warm') {
+      if (!fast) await engine();
+      return self.postMessage({op:'ready', id:data.id});
+    }
+    if (fast) {
+      try {
+        const local = await fast(data.audio, {max_new_tokens: Math.min(112, Math.max(12, Math.ceil(data.audio.length / 16000 * 14)))});
+        const text = local.text.trim();
+        if (/\p{L}/u.test(text) && !/^\s*[[(].*[)\]]\s*$/u.test(text))
+          return self.postMessage({op:'text', id:data.id, text});
+      } catch { /* Try the independent local decoder */ }
+    }
     const transcribe = await engine();
-    if (data.op === 'warm') return self.postMessage({ op: 'ready', id: data.id });
     const terms = contextualTerms(data.context || {}, data.language);
     const options = {};
     if (terms.length) {
