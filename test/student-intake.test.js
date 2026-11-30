@@ -52,6 +52,7 @@ test('ambiguous Telugu home or intermediate speech requires a confirmation', () 
   assert.equal(nearStudyStage(raw,'te'),'class12');
   assert.ok(confirmsStudyStage('అవునండి.'));
   assert.equal(confirmsStudyStage('కాదు'),false);
+  assert.equal(confirmsStudyStage('Yes, but I am in college'),false);
 });
 
 test('natural Telugu and Hindi state answers and diploma introductions route correctly', () => {

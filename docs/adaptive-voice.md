@@ -5,7 +5,7 @@ diploma and bachelor’s are different starting points. A school student can
 say their subjects and intended course; for undergraduate engineering, a
 state answer can route to that state's official exam. A named examination,
 scheme or college can bypass intake. “Next student” clears the previous
-profile and admissions context. The English UI and the student-selected
+profile, transcript and admissions context. The English UI and the student-selected
 English, Hindi or Telugu reply language are independent.
 
 Campus-specific rules follow a named or confirmed campus only. New

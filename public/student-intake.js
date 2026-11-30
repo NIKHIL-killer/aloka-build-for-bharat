@@ -132,4 +132,4 @@ export function nearStudyStage(raw, locale) {
   const text = normalize(raw);
   return locale === 'te' && /(?:^|\s)ఇంట\s+చదువ/u.test(text) ? 'class12' : null;
 }
-export const confirmsStudyStage = raw => /^(?:yes|correct|right|అవును|సరే|అవునండి|అవునే|हाँ|हां|सही)(?:[.!। ],?|$)/u.test(normalize(raw).trim());
+export const confirmsStudyStage = raw => /^(?:yes|correct|right|అవును|సరే|అవునండి|అవునే|हाँ|हां|सही)(?:\s+(?:please|that's right|that’s right|जी|అవును))?[.!। ,]*$/u.test(normalize(raw).trim());
