@@ -26,12 +26,12 @@ const groups = [];
 function synthesize(lang, items) {
   return new Promise((resolve, reject) => {
     const proc = spawn(process.env.VOICE_PYTHON || 'python3', ['scripts/synthesize.py', lang], {
-      timeout: 480000, stdio: ['pipe', 'inherit', 'inherit'],
+      timeout: 20 * 60 * 1000, stdio: ['pipe', 'inherit', 'inherit'],
       env: { ...process.env, HF_HUB_DISABLE_XET: '1', HF_HUB_DISABLE_PROGRESS_BARS: '1', OMP_NUM_THREADS: '1', OPENBLAS_NUM_THREADS: '1' },
     });
     proc.stdin.on('error', reject);
     proc.on('error', reject);
-    proc.on('exit', code => code === 0 ? resolve() : reject(new Error('Speech build failed: ' + lang + ' (' + code + ')')));
+    proc.on('exit', (code, signal) => code === 0 ? resolve() : reject(new Error('Speech build failed: ' + lang + ' (' + (signal || code) + ')')));
     proc.stdin.end(JSON.stringify(items));
   });
 }
@@ -63,7 +63,13 @@ for (const [lang, w] of Object.entries(words)) {
     generated[lang][text] = './speech/' + name;
     return [text, output + '/speech/' + name];
   });
-  groups.push([lang, items]);
+  if (lang === 'hi' && items.length > 160) {
+    // Each worker loads the same pinned voice and writes to disjoint paths.
+    // Balance by text length to avoid one long tail dominating CI.
+    const partitions = [[], []];
+    [...items].sort((a, b) => b[0].length - a[0].length).forEach((item, index) => partitions[index % 2].push(item));
+    for (const partition of partitions) groups.push([lang, partition]);
+  } else groups.push([lang, items]);
 }
 await Promise.all([buildRecognition(output), ...groups.map(([lang, items]) => synthesize(lang, items))]);
 writeFileSync(output + '/speech/index.json', JSON.stringify(generated));
