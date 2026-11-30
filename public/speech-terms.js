@@ -26,6 +26,17 @@ export function normalizeSpeechTerms(raw, language) {
         (_all, value) => 'BC-' + ({ए:'A', बी:'B', सी:'C', डी:'D', ई:'E'})[value]);
   }
   if (language === 'te') {
+    // The smaller multilingual decoder may return common admissions terms
+    // in Roman Telugu. A distorted acronym stays generic until the state is
+    // explicit or selected; no year, threshold or student data is inferred.
+    if (/\b(?:qualif\w*|coun[sc]el\w*|council\s+in|certificat\w*|marklu)\b/iu.test(text)) {
+      text=text.replace(/\btg\s*m[sz](?:et)?\b/giu, 'EAPCET')
+        .replace(/\bm[sz](?:et)?(?=\s+(?:coun[sc]el\w*|council\s+in))/giu,'EAPCET')
+        .replace(/\b(?:qualify|qualifying)(?=\s+mark(?:s|lu)\b)/giu,'qualifying')
+        .replace(/\bmarklu\b/giu,'marks')
+        .replace(/\bcouncil\s+in(?=\s+ki\b)/giu,'counselling')
+        .replace(/\b(?:e-)?certificat(?:lu|elu|es?)\b/giu,'documents');
+    }
     return text
       .replace(/ట[ీి][.\s]*జ[ీి][.\s]*(?=ఎంసెట్|ఈఏపీసెట్)/gu,'టీజీ ')
       .replace(/జే?[ీి]?[ఈఇ]\s*ఈ\s*మెయిన్/gu, 'JEE Main')

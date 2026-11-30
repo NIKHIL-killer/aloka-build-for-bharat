@@ -3,14 +3,14 @@ import { resolveCollegeVoice, collegeVoiceChoice, collegeClarification } from '.
 import { extractDocuments } from './exam-documents.js?v=flow1';
 import { admissionsTurn, admissionsCard } from './admissions.js?v=adaptive1';
 import { lookupEducation } from './catalog.js?v=flow1';
-import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=rulevoice1';
+import { micAvailable, openMic, transcribeLocal, warmSpeech, compactVoice, releaseCompactSpeech } from './local-mic.js?v=mobile1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
 import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive4';
-import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=rulevoice1';
+import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=mobile1';
 import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=rules1';
 import { collegeCutoffTurn, collegeCutoffCard } from './college-cutoffs.js?v=rules1';
 import { examReadback } from './exam-readback.js?v=rules1';
-import { words } from './words.js?v=flow1';
+import { words } from './words.js?v=mobile1';
 
 const $ = selector => document.querySelector(selector);
 const element = (tag, content, className) => {
@@ -33,6 +33,16 @@ let lastAudio = [];
 let audioParts = [];
 let clipboardCard = '';
 let assetManifest;
+let mobilePlayer;
+// WebKit autoplay permission belongs to the element. Reuse a player unlocked
+// inside the mic gesture instead of creating a fresh element after inference.
+function primeMobileAudio() {
+  if (!compactVoice() || mobilePlayer) return;
+  const player = new Audio(new URL('./voice-start.wav', document.baseURI));
+  player.preload = 'auto';
+  mobilePlayer = player;
+  void player.play().catch(() => { if (mobilePlayer === player) mobilePlayer = null; });
+}
 let slower = false;
 let example = '';
 let catalogCard = null;
@@ -112,7 +122,9 @@ async function speak(text, keepConversation = false) {
     if (phrases.some(phrase => !phrase)) throw new Error('No complete matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=rules1', document.baseURI));
+      const url = new URL(phrase + '?v=rules1', document.baseURI);
+      const audio = mobilePlayer || new Audio();
+      audio.src = url;
       audio.playbackRate = slower ? 0.83 : 1;
       audio.onplaying = () => {
         if (generation !== speechGeneration) return;
@@ -699,7 +711,7 @@ function startMic(automatic = false) {
   }
   voiceEndedAt = null;
   stopOutput();
-  if (!automatic) autoSession = continuous;
+  if (!automatic) { primeMobileAudio(); autoSession = continuous; }
   const lang = language;
   const session = { mic: null, started: false, preview: null, previewVersion: null, ended: false };
   // No previous college bias on a new utterance. Exact names are checked against the local registry after transcription.
@@ -756,6 +768,7 @@ function startMic(automatic = false) {
       cancelRecording();
       $('#type-mode').open = true;
       autoSession = false;
+      loadedLanguages.delete(lang);
       status('speechUnavailable');
     }
   }, error => { if (recording === session) micFailure(error); }, early);
@@ -814,6 +827,7 @@ for (const button of document.querySelectorAll('[data-lang]')) {
     autoSession = false;
     cancelRecording();
     stopOutput();
+    if (language && compactVoice()) { releaseCompactSpeech(); loadedLanguages.clear(); }
     language = button.dataset.lang;
     const selected = language;
     void speechAssets();
@@ -886,6 +900,7 @@ document.addEventListener('visibilitychange', () => {
 });
 $('#listen').addEventListener('click', () => {
   cancelRecording();
+  primeMobileAudio();
   void speak(lastSpoken);
 });
 $('#reset').addEventListener('click', reset);

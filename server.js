@@ -32,6 +32,7 @@ const assets = new Map([
   ['/catalog.js', ['catalog.js', 'text/javascript; charset=utf-8']],
   ['/josaa-2026.js', ['josaa-2026.js', 'text/javascript; charset=utf-8']],
   ['/words.js', ['words.js', 'text/javascript; charset=utf-8']],
+  ['/voice-start.wav', ['voice-start.wav', 'audio/wav']],
   ['/mark.svg', ['mark.svg', 'image/svg+xml']],
   ['/speech/index.json', ['speech/index.json', 'application/json; charset=utf-8']],
 ]);

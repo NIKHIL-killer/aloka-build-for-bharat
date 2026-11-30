@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -25,8 +26,35 @@ jobs:
         with:
           python-version: "3.12"
       - uses: actions/configure-pages@v5
-      - name: Build recording site and synthesize fallback audio
+      # Only the mobile hotfix's parent has the exact same generated audio
+      # and model manifests. Reuse that successful public build to avoid
+      # re-synthesizing unchanged audio while the demo is being recorded.
+      - name: Download unchanged assets from the previous public build
+        id: previous
+        if: github.event.before == '9052ff21e81d6353c5ff5279ffab4b6d0d61f331'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 46387781067
+          name: github-pages
+          path: .pages-base
+      - name: Assemble the mobile hotfix with unchanged assets
+        id: reuse
+        if: steps.previous.outcome == 'success'
+        continue-on-error: true
         run: |
+          mkdir -p .pages
+          cp -a public/. .pages/
+          tar -xf .pages-base/artifact.tar -C .pages ./speech ./recognition
+          test -s .pages/speech/index.json
+          test -s .pages/recognition/models/onnx-community/whisper-base/onnx/decoder_model_merged_quantized.onnx
+          touch .pages/.nojekyll
+          sed -i 's/<html lang="en">/<html lang="en" data-hosted="true">/' .pages/index.html
+      - name: Build recording site and synthesize fallback audio
+        if: steps.reuse.outcome != 'success'
+        run: |
+          rm -rf .pages
           python -m pip install onnxruntime numpy huggingface_hub==0.36.0
           node scripts/build-pages.mjs
       - uses: actions/upload-pages-artifact@v3

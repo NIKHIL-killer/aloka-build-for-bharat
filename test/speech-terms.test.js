@@ -42,3 +42,9 @@ test('near English exam name asks for confirmation instead of replacing words', 
   assert.equal(nearExamTranscript('Have you talked to Ming?', 'en'),null);
   assert.equal(nearExamTranscript('Can I take JEE Main?', 'en'),null);
 });
+
+test('normalizes conservative Roman Telugu from the smaller mobile decoder',()=>{
+  assert.equal(normalizeSpeechTerms('tgms qualify marklu','te'),'EAPCET qualifying marks');
+  assert.equal(normalizeSpeechTerms('Telangana MZ Council in ki e-certificatlu kavali','te'),'Telangana EAPCET counselling ki documents kavali');
+  assert.equal(normalizeSpeechTerms('can I talk to MZ','te'),'can I talk to MZ');
+});

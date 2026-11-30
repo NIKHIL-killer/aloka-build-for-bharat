@@ -43,7 +43,7 @@ self.onmessage = ({data}) => {
 };
 async function handle(data) {
   try {
-    if (data.language === 'te' || data.language === 'hi') {
+    if (!data.compact && (data.language === 'te' || data.language === 'hi')) {
       const local = await indicEngine(data.language);
       if (data.op === 'warm') return self.postMessage({ op: 'ready', id: data.id });
       return self.postMessage({ op: 'text', id: data.id, text: await local(data.audio) });
@@ -52,7 +52,7 @@ async function handle(data) {
     // window. Keep Whisper as an on-device fallback if the fast model failed
     // to load or produced no usable words. Neither decoder may pick a college.
     let fast;
-    try { fast = await moonshine(); } catch { /* Older browser or incomplete model cache */ }
+    try { if (data.language === 'en') fast = await moonshine(); } catch { /* Older browser or incomplete model cache */ }
     if (data.op === 'warm') {
       if (!fast) await engine();
       return self.postMessage({op:'ready', id:data.id});
@@ -66,7 +66,7 @@ async function handle(data) {
       } catch { /* Try the independent local decoder */ }
     }
     const transcribe = await engine();
-    const terms = contextualTerms(data.context || {}, data.language);
+    const terms = data.compact ? [] : contextualTerms(data.context || {}, data.language);
     const options = {};
     if (terms.length) {
       const sequences = terms.flatMap(value => [value, ' ' + value].map(term => {

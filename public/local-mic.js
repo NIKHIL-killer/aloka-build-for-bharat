@@ -1,12 +1,24 @@
 import { voiceEndpoint } from './voice-endpoint.js?v=adaptive1';
 
-let worker;
+export function compactVoice() {
+  const override = new URLSearchParams(location.search).get('voice');
+  if (override === 'compact') return true;
+  if (override === 'standard') return false;
+  return Boolean(navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) ||
+    (navigator.deviceMemory > 0 && navigator.deviceMemory <= 4));
+}
+
+let worker, workerLanguage, workerCompact;
+let recovering = false;
+const warming = new Map();
 let sequence = 0;
 const waiting = new Map();
 
 function failWorker(message) {
   worker?.terminate();
   worker = null;
+  workerLanguage = null;
   for (const { reject, timer } of waiting.values()) {
     clearTimeout(timer);
     reject(new Error(message));
@@ -15,9 +27,15 @@ function failWorker(message) {
 }
 
 function request(op, data = {}, transfer = []) {
+  const compact = compactVoice() || recovering;
+  if (worker && (workerCompact !== compact || compact && workerLanguage !== data.language))
+    failWorker('Changing on-device speech model.');
   if (!worker) {
-    worker = new Worker(new URL('./speech-worker.js?v=rulevoice1', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }) => {
+    const instance = new Worker(new URL('./speech-worker.js?v=mobile1', import.meta.url), { type: 'module' });
+    worker = instance;
+    workerLanguage = data.language;
+    workerCompact = compact;
+    instance.onmessage = ({ data }) => {
       const item = waiting.get(data.id);
       if (!item) return;
       waiting.delete(data.id);
@@ -25,13 +43,14 @@ function request(op, data = {}, transfer = []) {
       if (data.op === 'error') item.reject(new Error(data.detail));
       else item.resolve(data.text || '');
     };
-    worker.onerror = () => failWorker('Could not start the on-device speech engine.');
+    instance.onerror = () => { if (worker === instance) failWorker('Could not start the on-device speech engine.'); };
   }
   const id = ++sequence;
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => failWorker('On-device speech setup timed out.'), 120000);
+    const timer = setTimeout(() => failWorker('On-device speech setup timed out.'), compact ? 240000 : 120000);
     waiting.set(id, { resolve, reject, timer });
-    worker.postMessage({ op, id, ...data }, transfer);
+    try { worker.postMessage({ op, id, compact, ...data }, transfer); }
+    catch (error) { clearTimeout(timer); waiting.delete(id); reject(error); }
   });
 }
 
@@ -64,9 +83,41 @@ function startDetector() {
   } catch { dropDetector(); }
 }
 
+export function releaseCompactSpeech() {
+  if (compactVoice() || recovering) {
+    warming.clear();
+    failWorker('Changing on-device speech language.');
+  }
+}
+
+async function speechRequest(op, data) {
+  // Keep the short recording available if the full decoder fails midway.
+  const startedInCompact = compactVoice() || recovering;
+  try { return await request(op, data); }
+  catch (error) {
+    if (error?.message === 'Changing on-device speech language.' ||
+        error?.message === 'Changing on-device speech model.') throw error;
+    if (!startedInCompact) {
+      if (!recovering) {
+        recovering = true;
+        failWorker('Switching to the smaller on-device model.');
+        dropDetector();
+      }
+      return request(op, data);
+    }
+    throw error;
+  }
+}
+
 export async function warmSpeech(language) {
-  startDetector();
-  return request('warm', { language });
+  if (!compactVoice() && !recovering) startDetector();
+  if (!warming.has(language)) {
+    const pending = speechRequest('warm', { language }).finally(() => {
+      if (warming.get(language) === pending) warming.delete(language);
+    });
+    warming.set(language, pending);
+  }
+  return warming.get(language);
 }
 
 export function micAvailable() {
@@ -83,7 +134,7 @@ function openRecorder(onResult, onError) {
   async function start() {
     try {
       const Audio = window.AudioContext || window.webkitAudioContext;
-      audioContext = new Audio({ sampleRate: 16000 });
+      audioContext = compactVoice() ? new Audio() : new Audio({ sampleRate: 16000 });
       await audioContext.resume().catch(() => {});
       if (closed) return false;
       stream = await navigator.mediaDevices.getUserMedia({
@@ -106,7 +157,8 @@ function openRecorder(onResult, onError) {
           const decoded = await audioContext.decodeAudioData(raw);
           let audio = decoded.getChannelData(0);
           if (decoded.sampleRate !== 16000) {
-            const offline = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
+            const Offline = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+            const offline = new Offline(1, Math.ceil(decoded.duration * 16000), 16000);
             const source = offline.createBufferSource();
             source.buffer = decoded;
             source.connect(offline.destination);
@@ -193,7 +245,7 @@ export function openMic(onResult, onError, onPreview) {
     }
     try {
       const Context = window.AudioContext || window.webkitAudioContext;
-      context = new Context({sampleRate: 16000});
+      context = compactVoice() ? new Context() : new Context({sampleRate: 16000});
       // Load capture before requesting mic permission, so failed worklet setup never opens the mic.
       try {
         await Promise.all([context.resume(), context.audioWorklet.addModule(
@@ -269,5 +321,5 @@ export async function transcribeLocal(audio, language, context = {}) {
   // Lift quiet, already detected speech modestly; never amplify by more than 4×.
   const gain = Math.min(4, 0.24 / peak);
   if (gain > 1) audio = audio.map(sample => sample * gain);
-  return request('transcribe', { audio, language, context }, [audio.buffer]);
+  return speechRequest('transcribe', { audio, language, context });
 }

@@ -6,7 +6,7 @@ export const words = {
     micDenied: 'Microphone access was denied. Allow it for Aloka in your browser and tap again.',
     micStarting: 'Starting the microphone…',
     speechSetup: 'Setting up on-device speech. The first question can take a minute.',
-    speechUnavailable: 'Could not load on-device speech. Reload the page to try again, or use Type instead.',
+    speechUnavailable: 'Could not start voice. Tap the mic to retry. If it still fails, open this link in Safari or Chrome, or use Type instead.',
     transcribing: 'Transcribing on this device…',
     noSpeech: 'I didn’t catch that. Tap the mic and try a short question.',
     noInput: 'No microphone was found. Connect one or use Type instead.',
