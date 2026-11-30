@@ -289,7 +289,7 @@ export function eligibilityTurn(prior, raw, {fromVoice=false, college=false}={})
   const isPersonal=personal.test(t);
   const document=docs.test(t) || /how (?:do|can) i (?:apply|register)|application process|आवेदन कैसे|ఎలా దరఖాస్తు/iu.test(t);
   const wantsCutoff=thresholds.test(t);
-  const docStage = /counsell|verification|reporting|కౌన్సెల్|కౌన్సిల|వెరిఫికేషన్|काउंसल|सत्यापन/iu.test(t)?'counselling':
+  const docStage = /counsell|verification|reporting|కౌన్సెల|కౌన్సల|కౌన్సిల|వెరిఫికేషన్|काउंसल|सत्यापन/iu.test(t)?'counselling':
     /exam day|admit card|bring|carry|hall ticket|పరీక్ష రోజ|ఎగ్జామ్ రోజ|తీసుకెళ్ల|परीक्षा के दिन|ले जा/iu.test(t)?'exam':
     /application|apply|upload|register|exam registration|want to (?:write|sit|take)|planning to (?:write|sit|take)|ఆప్లై|అప్లై|అప్లికేషన్|దరఖాస్తు|రాయాల|రాద్దాం|పద్దం|రాయడం|आवेदन|फ़ॉर्म/iu.test(t)?'application':null;
   const wantsPattern=/exam pattern|paper pattern|negative mark|how many questions|పరీక్ష విధానం|పేపర్ ప్యాటర్న్|పేపర్ విధానం|ఎన్ని ప్రశ్నలు|మైనస్ మార్కులు|నెగెటివ్ మార్కింగ్|परीक्षा पैटर्न|पेपर पैटर्न|कितने सवाल|नेगेटिव मार्किंग/iu.test(t);

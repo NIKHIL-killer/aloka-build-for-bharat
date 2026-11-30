@@ -107,5 +107,6 @@ test('actual Telugu screenshot transcript returns TG application documents and s
 
 test('clarifying the exam preserves the requested document stage and year', () => {
   assert.equal(sequence('EAMCET counselling documents','Telangana').docStage,'counselling');
+  assert.equal(sequence('ఎంసెట్ కౌన్సెలింగ్ కి ఏ సర్టిఫికెట్లు కావాలి','TG EAPCET').docStage,'counselling');
   assert.equal(sequence('EAMCET 2029 exam day documents','Telangana').mode,'unavailable');
 });
