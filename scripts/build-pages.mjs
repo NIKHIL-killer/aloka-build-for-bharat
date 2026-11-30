@@ -35,7 +35,7 @@ function synthesize(lang, items) {
 for (const [lang, w] of Object.entries(words)) {
   const sentences = new Set();
   const add = text => { if (text.trim()) sentences.add(text.trim()); };
-  if (lang === "en") add("What scholarships can I apply for?");
+  if (lang === "en") { add("What scholarships can I apply for?"); add("I am in Class twelve."); }
   if (lang === "te") add("తెలంగాణలో ఇంజనీరింగ్ కాలేజీలు ఏవి?");
   if (lang === "hi") add("क्या आपका मतलब एन आई टी वरंगल है? सही नाम बोल दीजिए।");
   for (const phrase of catalogSpeech()) if (phrase.locale === lang) add(phrase.text);

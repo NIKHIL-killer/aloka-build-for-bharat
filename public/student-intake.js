@@ -37,12 +37,19 @@ const lines = {
   unsupported: ['I don’t have a verified answer to that yet. Tell me the course, exam, or institution you mean, or say what you need to decide.',
     'దీనికి నాకు నిర్ధారించిన సమాధానం లేదు. ఏ కోర్సు, పరీక్ష, కాలేజీ గురించి అడుగుతున్నారో లేదా ఏ నిర్ణయం తీసుకోవాలో చెప్పండి.',
     'अभी मेरे पास इसका सत्यापित जवाब नहीं है। कोर्स, परीक्षा या संस्थान बताइए, या कहिए कि आपको क्या तय करना है।'],
+  repeatSpeech: ['I didn’t catch the course or study stage. Try saying just the key words, or edit the transcript below.',
+    'కోర్సు లేదా తరగతి సరిగ్గా వినిపించలేదు. ముఖ్యమైన పదాలు మాత్రమే మరోసారి చెప్పండి, లేదా కింద మార్చండి.',
+    'कोर्स या कक्षा ठीक से सुनाई नहीं दी। सिर्फ़ मुख्य शब्द फिर से कहिए, या नीचे लिखा हुआ ठीक कीजिए।'],
+  checkClass12: ['Did you mean you’re in Class 12? You can say yes, or tell me your study stage again.',
+    'మీరు ఇంటర్ చదువుతున్నారని అన్నారా? అవును అని చెప్పండి, లేదా మీ తరగతి మళ్లీ చెప్పండి.',
+    'क्या आपने कहा कि आप बारहवीं में हैं? हाँ कहिए, या अपनी कक्षा फिर से बताइए।'],
   switchStudent: ['Let’s start fresh. Is the next student in Class 12, doing a diploma, or studying for a degree?',
     'కొత్తగా మొదలుపెడదాం. తర్వాతి విద్యార్థి ఇంటర్, డిప్లొమా, లేక డిగ్రీ చదువుతున్నారా?',
     'फिर से शुरू करते हैं। अगला छात्र बारहवीं, डिप्लोमा, या डिग्री में है?'],
 };
-const normalize = raw => String(raw ?? '').normalize('NFKC').toLowerCase().replace(/[‌‍]/g, '');
-const class12 = /\b(?:class\s*(?:12(?:th)?|xii)|12th|twelfth|12\s*(?:standard|class)|intermediate|inter second year)\b|పన్నెండో తరగతి|ఇంటర్|12\s*తరగతి|बारहवीं|बारहवी|12\s*(?:वीं|वी|कक्षा)|कक्षा\s*12/u;
+const normalize = raw => String(raw ?? '').normalize('NFKC').toLowerCase().replace(/[‌‍]/g, '')
+  .replace(/[౦-౯०-९]/gu, digit => String(digit.codePointAt(0) - (digit >= '౦' ? 3174 : 2406)));
+const class12 = /\b(?:class\s*(?:12(?:th)?|xii|twelve)|12th|twelfth|(?:12|xii)\s*(?:standard|class)|intermediate|inter second year)\b|పన్నెండో తరగతి|ఇంటర్|12\s*తరగతి|बारहवीं|बारहवी|12\s*(?:वीं|वी|कक्षा)|कक्षा\s*12/u;
 const bachelor = /\b(?:graduat(?:e|ed|ion)|(?:completed|finished|after|have) (?:my |a )?(?:b\.?\s?tech|degree|bachelor(?:’s|'s)?|bca|bcom|bsc)|(?:do(?:ing)?|in) (?:my |a )?(?:bachelor(?:’s|'s)?|bca|bcom|bsc))\b|బీ\s*టెక్\s*(?:పూర్తి|అయి)|డిగ్రీ\s*పూర్తి|बी\s*टेक\s*(?:पूरा|हो गया)|स्नातक/u;
 const diploma = /\b(?:i am|i'm|student|doing|completed|finished|after|have a)\b.{0,24}\b(?:diploma|polytechnic)\b|^(?:a )?(?:diploma|polytechnic)[.!]?$/u;
 const mba = /\bm\s*\.?\s*b\s*\.?\s*a\b|ఎం\s*బ[ీి]\s*[ఏఎ]|एम\s*बी\s*ए/u;
@@ -110,3 +117,11 @@ export function freshQuestion(raw) {
   return /\b(?:new question|change the topic|unrelated|different topic|instead)\b|^(?:what is|tell me about|explain)\s+(?!it\b|that\b|the same\b|the (?:fee|deadline|eligibility|applicat|document|syllabus|cut.?off))/u.test(text)
     || /(?:ఇంకో ప్రశ్న|వేరే విషయం|नया सवाल|दूसरा विषय)/u.test(text);
 }
+
+// A missing consonant in Telugu “inter” can also mean “at home”. Ask;
+// never silently convert near-matches into a student's academic record.
+export function nearStudyStage(raw, locale) {
+  const text = normalize(raw);
+  return locale === 'te' && /(?:^|\s)ఇంట\s+చదువ/u.test(text) ? 'class12' : null;
+}
+export const confirmsStudyStage = raw => /^(?:yes|correct|right|అవును|సరే|అవునండి|అవునే|हाँ|हां|सही)(?:[.!। ],?|$)/u.test(normalize(raw).trim());

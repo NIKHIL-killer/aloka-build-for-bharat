@@ -5,7 +5,7 @@ import { admissionsTurn, admissionsCard } from './admissions.js?v=adaptive1';
 import { lookupEducation } from './catalog.js?v=flow1';
 import { micAvailable, openMic, transcribeLocal, warmSpeech } from './local-mic.js?v=adaptive1';
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
-import { freshQuestion, intakeReply, mbaMentioned, studentTurn } from './student-intake.js';
+import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive2';
 import { words } from './words.js?v=flow1';
 
 const $ = selector => document.querySelector(selector);
@@ -38,6 +38,7 @@ let pendingCollege = null;
 let mbaFocus = false;
 let profile = {};
 let intakeKey = 'start';
+let awaitingStudyStage = null;
 let continuous = false;
 let autoSession = false;
 let followupTimer = null;
@@ -88,7 +89,7 @@ async function speak(text, keepConversation = false) {
   const lang = language;
   status('thinking');
   try {
-    assetManifest ??= fetch('./speech/index.json?v=adaptive1').then(response => {
+    assetManifest ??= fetch('./speech/index.json?v=adaptive2').then(response => {
       if (!response.ok) throw new Error('Speech assets unavailable');
       return response.json();
     }).catch(() => ({}));
@@ -99,7 +100,7 @@ async function speak(text, keepConversation = false) {
     if (phrases.some(phrase => !phrase)) throw new Error('No complete matching audio');
     for (const phrase of phrases) {
       if (generation !== speechGeneration) return;
-      const audio = new Audio(new URL(phrase + '?v=adaptive1', document.baseURI));
+      const audio = new Audio(new URL(phrase + '?v=adaptive2', document.baseURI));
       audio.playbackRate = slower ? 0.83 : 1;
       audio.onplaying = () => {
         if (generation !== speechGeneration) return;
@@ -402,6 +403,9 @@ function accept(value, shown = value, fromMic = false) {
   turns.push(text);
   let input = value.trim().slice(0, 280);
   let collegeResolution;
+  const verifiedStage = awaitingStudyStage && confirmsStudyStage(input);
+  awaitingStudyStage = null;
+  if (verifiedStage) input = 'I am in Class 12';
   const student = studentTurn(profile, input);
   if (student.routed) input = student.routed;
   const independentCard = lookupEducation(input);
@@ -538,9 +542,16 @@ function accept(value, shown = value, fromMic = false) {
     reply = labels().repeatMarks;
     audioParts = [];
   }
+  const unclassifiedVoice = fromMic && !pendingCollege && !catalogCard && !admissions &&
+    !state.program && intakeKey === 'unsupported';
+  if (unclassifiedVoice) {
+    awaitingStudyStage = nearStudyStage(input, language);
+    intakeKey = awaitingStudyStage ? 'checkClass12' : 'repeatSpeech';
+    reply = intakeReply(intakeKey, language);
+  }
   message('aloka', reply);
-  $('#answer').value = '';
-  $('#type-mode').open = false;
+  $('#answer').value = unclassifiedVoice && !awaitingStudyStage ? text : '';
+  $('#type-mode').open = unclassifiedVoice && !awaitingStudyStage;
   status(readyStatus());
   if (!fromMic) voiceEndedAt = null;
   void speak(reply, fromMic || autoSession);
@@ -665,7 +676,7 @@ function reset() {
   activeCollege = null;
   pendingCollege = null;
   mbaFocus = false;
-  profile = {}; intakeKey = 'start';
+  profile = {}; intakeKey = 'start'; awaitingStudyStage = null;
   document.body.classList.remove('session-active');
   $('#answer').value = '';
   $('#dialog').replaceChildren();

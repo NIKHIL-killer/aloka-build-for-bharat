@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {studentTurn, intakeReply, newStudent, freshQuestion} from '../public/student-intake.js';
+import {studentTurn, intakeReply, newStudent, freshQuestion, nearStudyStage, confirmsStudyStage} from '../public/student-intake.js';
 
 test('new sessions contain no campus suggestion in all reply languages', () => {
   for (const lang of ['en','hi','te']) {
@@ -12,7 +12,7 @@ test('new sessions contain no campus suggestion in all reply languages', () => {
 });
 
 test('Class 12 in English, Telugu and Hindi produces the school-stage question', () => {
-  for (const raw of ['I am in Class 12','నేను ఇంటర్ చదువుతున్నాను','मैं बारहवीं में पढ़ता हूँ']) {
+  for (const raw of ['I am in Class 12','I am in class twelve','मैं १२वीं कक्षा में पढ़ता हूँ','నేను ఇంటర్ చదువుతున్నాను','मैं बारहवीं में पढ़ता हूँ']) {
     assert.equal(studentTurn({},raw).key,'class12');
   }
 });
@@ -44,4 +44,12 @@ test('a self-contained new question must not be confused with a contextual follo
   assert.ok(freshQuestion('New question about exam applications'));
   assert.equal(freshQuestion('Tell me about the fees'),false);
   assert.equal(freshQuestion('Documents?'),false);
+});
+
+test('ambiguous Telugu home or intermediate speech requires a confirmation', () => {
+  const raw = 'న ఇంట చదువున్నాను';
+  assert.equal(studentTurn({},raw).profile.stage,undefined);
+  assert.equal(nearStudyStage(raw,'te'),'class12');
+  assert.ok(confirmsStudyStage('అవునండి.'));
+  assert.equal(confirmsStudyStage('కాదు'),false);
 });
