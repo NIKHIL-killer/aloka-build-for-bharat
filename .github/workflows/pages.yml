@@ -30,12 +30,12 @@ jobs:
       # Normally the complete build regenerates all release assets.
       - name: Download unchanged assets from the previous public build
         id: previous
-        if: github.event.before == '9052ff21e81d6353c5ff5279ffab4b6d0d61f331' || github.event.before == '78a5372923bdce2766987b90ce533dfac4c7f915' || github.event.before == 'ac47b393e06c78d1c300704eafea7f8d8970f132'
+        if: github.event.before == '9052ff21e81d6353c5ff5279ffab4b6d0d61f331' || github.event.before == '78a5372923bdce2766987b90ce533dfac4c7f915' || github.event.before == 'ac47b393e06c78d1c300704eafea7f8d8970f132' || github.event.before == 'fb4de2169d0bd4e92c0650eed5423a750b9dfe30'
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           github-token: ${{ github.token }}
-          run-id: 46387781067
+          run-id: ${{ github.event.before == 'fb4de2169d0bd4e92c0650eed5423a750b9dfe30' && 46407112043 || 46387781067 }}
           name: github-pages
           path: .pages-base
       - name: Assemble the mobile hotfix with unchanged assets

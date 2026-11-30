@@ -153,7 +153,7 @@ const aliases = {
   apecet: /\b(?:ap|andhra(?: pradesh)?)\s+(?:ecet|e cet|e c e t)\b|ఏ\s*పీ\s*ఈసెట్|ए\s*पी\s*ई\s*सी\s*ई\s*टी/iu,
   ap: /\b(?:ap|andhra(?: pradesh)?)\s*(?:e[ -]?a[ -]?p[ -]?c[ -]?e[ -]?t|e?am?cet|mset|emset)\b|(?:ఏ\s*పీ|ఆంధ్రప్రదేశ్|ఆంధ్ర ప్రదేశ్)\s*(?:ఎంసెట్|ఈ\s*ఏ\s*పీ\s*సెట్)|(?:ए\s*पी|आंध्र प्रदेश)\s*(?:एम\s*सेट|ई\s*ए\s*पी\s*सी\s*ई\s*टी)/iu,
   advanced: /\b(?:jee|j\s+e\s+e)\s*adv(?:anced)?\b|जे\s*ई\s*ई\s*(?:एडवांस|अडवांस)|జే\s*ఈ\s*ఈ\s*(?:అడ్వాన్స్|అడ్వాన్స్డ్)/iu,
-  main: /\b(?:jee|j\s+e\s+e)(?:\s*mains?)?\b|जे\s*ई\s*ई|జే\s*ఈ\s*ఈ/iu,
+  main: /\b(?:jee|j\s+e\s+e)(?:\s*mains?)?\b|जे\s*ई\s*ई|జే\s*ఈ\s*ఈ|జ[ిీ]\s*ఇ\s*మెయిన్/iu,
   cuet: /\b(?:cuet|c\s+u\s+e\s+t)(?![ -]*pg)\b|सी\s*यू\s*ई\s*टी(?!\s*पीजी)|సీ\s*యూ\s*ఈ\s*టీ(?!\s*పీజీ)/iu,
   upsc: /\b(?:upsc|u\s+p\s+s\s+c|civil services)(?!\s+(?:nda|cds|capf|ees|ifs exam|geoscientist))\b|यू\s*पी\s*एस\s*सी|యూ\s*పీ\s*ఎస్\s*సీ/iu,
   mht: /\b(?:mht|maha(?:rashtra)?)\s*[- ]?\s*cet\b|एम\s*एच\s*टी\s*सी\s*ई\s*टी|ఎం\s*హెచ్\s*టీ\s*సెట్/iu,

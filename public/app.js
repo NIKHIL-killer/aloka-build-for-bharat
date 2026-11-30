@@ -7,7 +7,7 @@ import { micAvailable, openMic, transcribeLocal, warmSpeech, compactVoice, relea
 import { cycle, decide, empty, next, providers, turn } from './guide.js';
 import { confirmsStudyStage, freshQuestion, intakeReply, mbaMentioned, nearStudyStage, studentTurn } from './student-intake.js?v=adaptive4';
 import { normalizeSpeechTerms, nearExamTranscript } from './speech-terms.js?v=mobile2';
-import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=answers1';
+import { eligibilityTurn, eligibilityCard, eligibilityConfirmSpeech, examConfirmSpeech, qualifyingIntent } from './eligibility.js?v=answers2';
 import { collegeCutoffTurn, collegeCutoffCard } from './college-cutoffs.js?v=rules1';
 import { examReadback } from './exam-readback.js?v=rules1';
 import { words } from './words.js?v=mobile1';

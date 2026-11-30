@@ -99,6 +99,7 @@ test('actual Telugu screenshot transcript returns TG application documents and s
   assert.match(eligibilityCard(turn(s,'పరీక్ష రోజు ఏం తీసుకెళ్లాలి?')).reply.te,/బాల్‌పాయింట్/);
   assert.match(eligibilityCard(turn(s,'counselling')).reply.te,/ఆధార్/);
   assert.match(eligibilityCard(sequence('జేఈఈ మెయిన్ డాక్యుమెంట్స్ ఏవి?')).reply.te,/లైవ్ ఫోటో/);
+  assert.match(eligibilityCard(sequence('జిఇ మెయిన్ అప్లికేషన్ కి ఏ పత్రాలు కావాలి')).reply.te,/లైవ్ ఫోటో/);
   assert.match(eligibilityCard(sequence('JEE Main documents')).summary,/Class 10 marksheet/);
   assert.match(eligibilityCard(sequence('TG EAPCET exam day documents')).checklist.join(' '),/left thumb impression/);
   assert.equal(turn(null,'తెలంగాణ పాలీసెట్ డాక్యుమెంట్స్ కావాలి'),null);
